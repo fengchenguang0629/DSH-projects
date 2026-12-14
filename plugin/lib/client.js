@@ -452,6 +452,8 @@ window.__ModuleLoader__.load({
 			moon: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z",
 			enter: "M20 4v7a4 4 0 0 1-4 4H4M9 10l-5 5 5 5",
 			monitor: "M3 4h18v12H3zM8 20h8M12 16v4",
+			search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
+			file: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5",
 		};
 		function Icon({ name, size = 16 }) {
 			return h("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
@@ -2023,7 +2025,7 @@ window.__ModuleLoader__.load({
 		 * 排队 dashed grey, 进行中 half blue, 待拍板 yellow with a pause, 待验收 three-quarters yellow, 失败 red with a bar,
 		 * 已完成 solid green with a check, 已归档 grey with a cross.
 		 */
-		const STATUS_LOOK = { queued: ["排队中", "#8d8d8d"], working: ["进行中", "#0090ff"], decision: ["待拍板", "#eab308"], review: ["待验收", "#eab308"], failed: ["失败", "#e5484d"], done: ["已完成", "#30a46c"], archived: ["已归档", "#8d8d8d"], note: ["提醒", "#8d8d8d"], idle: ["空闲", "#8d8d8d"] };
+		const STATUS_LOOK = { queued: ["排队中", "#8d8d8d"], working: ["进行中", "var(--dsw-alias-state-business-primary,#4176e6)"], decision: ["待拍板", "var(--dsw-alias-label-primary,#0f1115)"], review: ["待验收", "var(--dsw-alias-label-primary,#0f1115)"], failed: ["失败", "#e5484d"], done: ["已完成", "#30a46c"], archived: ["已归档", "#8d8d8d"], note: ["提醒", "#8d8d8d"], idle: ["空闲", "#8d8d8d"] };
 		function taskStatus(t) {
 			if (!t) return "queued";
 			if (t.state === "done") return "done";
@@ -2036,17 +2038,17 @@ window.__ModuleLoader__.load({
 		}
 		function StatusIcon({ status, size = 14 }) {
 			const [label, color] = STATUS_LOOK[status] || STATUS_LOOK.queued;
-			const ring = extra => h("circle", { key: "ring", cx: 7, cy: 7, r: 5.6, fill: "none", stroke: color, strokeWidth: 1.5, ...extra });
+			const ring = extra => h("circle", { key: "ring", cx: 7, cy: 7, r: 5.6, fill: "none", stroke: "currentColor", strokeWidth: 1.5, ...extra });
 			const inner = status === "queued" ? [ring({ strokeDasharray: "1.8 1.6" })]
 				: status === "idle" ? [ring({ strokeDasharray: "0 2.93", strokeLinecap: "round", strokeWidth: 1.6 })]
-				: status === "working" ? [ring(), h("path", { key: "fill", d: "M7 3.6A3.4 3.4 0 0 1 7 10.4Z", fill: color })]
-				: status === "review" ? [ring(), h("path", { key: "fill", d: "M7 7V3.6A3.4 3.4 0 1 1 3.6 7Z", fill: color })]
-				: status === "decision" ? [ring(), h("rect", { key: "a", x: 5, y: 4.6, width: 1.4, height: 4.8, rx: 0.4, fill: color }), h("rect", { key: "b", x: 7.6, y: 4.6, width: 1.4, height: 4.8, rx: 0.4, fill: color })]
-				: status === "failed" ? [ring(), h("path", { key: "bar", d: "M3.1 10.9L10.9 3.1", stroke: color, strokeWidth: 1.5 })]
-				: status === "note" ? [ring(), h("circle", { key: "dot", cx: 7, cy: 7, r: 1.8, fill: color })]
-				: status === "done" ? [h("circle", { key: "disc", cx: 7, cy: 7, r: 6.3, fill: color }), h("path", { key: "tick", d: "M4.4 7.2l1.8 1.8 3.5-3.7", fill: "none", stroke: "#FFFFFF", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" })]
-				: [ring(), h("path", { key: "x", d: "M5.1 5.1l3.8 3.8M8.9 5.1l-3.8 3.8", stroke: color, strokeWidth: 1.4, strokeLinecap: "round" })];
-			return h("svg", { className: "mp4-status", width: size, height: size, viewBox: "0 0 14 14", role: "img", "aria-label": label }, h("title", null, label), inner);
+				: status === "working" ? [ring(), h("path", { key: "fill", d: "M7 3.6A3.4 3.4 0 0 1 7 10.4Z", fill: "currentColor" })]
+				: status === "review" ? [ring(), h("path", { key: "fill", d: "M7 7V3.6A3.4 3.4 0 1 1 3.6 7Z", fill: "currentColor" })]
+				: status === "decision" ? [ring(), h("rect", { key: "a", x: 5, y: 4.6, width: 1.4, height: 4.8, rx: 0.4, fill: "currentColor" }), h("rect", { key: "b", x: 7.6, y: 4.6, width: 1.4, height: 4.8, rx: 0.4, fill: "currentColor" })]
+				: status === "failed" ? [ring(), h("path", { key: "bar", d: "M3.1 10.9L10.9 3.1", stroke: "currentColor", strokeWidth: 1.5 })]
+				: status === "note" ? [ring(), h("circle", { key: "dot", cx: 7, cy: 7, r: 1.8, fill: "currentColor" })]
+				: status === "done" ? [h("circle", { key: "disc", cx: 7, cy: 7, r: 6.3, fill: "currentColor" }), h("path", { key: "tick", d: "M4.4 7.2l1.8 1.8 3.5-3.7", fill: "none", stroke: "#FFFFFF", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" })]
+				: [ring(), h("path", { key: "x", d: "M5.1 5.1l3.8 3.8M8.9 5.1l-3.8 3.8", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round" })];
+			return h("svg", { className: "mp4-status", style: { color }, width: size, height: size, viewBox: "0 0 14 14", role: "img", "aria-label": label }, h("title", null, label), inner);
 		}
 		/**
 		 * What a project wears in lists: one line icon from a fixed library, drawn in its colour. A model picks both once
@@ -2054,6 +2056,8 @@ window.__ModuleLoader__.load({
 		 * The icons are Lucide's (https://lucide.dev, ISC licence, Copyright (c) Lucide Icons and Contributors), copied as
 		 * shapes so the plugin needs no package; the server keeps the same 40 names (a test checks they match).
 		 */
+		/** Warm tints are not drawn (owner 2026-12-14: no orange); a project stored with one shows a stand-in colour. */
+		const WARM_TINTS = new Set(["orange", "yellow"]);
 		const PROJECT_TINTS = { gray: "#8d8d8d", red: "#e5484d", orange: "#f76b15", yellow: "#ffc53d", green: "#30a46c", teal: "#12a594", blue: "#0090ff", purple: "#8e4ec6", pink: "#d6409f" };
 		const PROJECT_ICON_SHAPES = {"book-open":[["path",{"d":"M12 5v16"}],["path",{"d":"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"}]],"bot":[["path",{"d":"M12 8V4H8"}],["rect",{"width":"16","height":"12","x":"4","y":"8","rx":"2"}],["path",{"d":"M2 14h2"}],["path",{"d":"M20 14h2"}],["path",{"d":"M15 13v2"}],["path",{"d":"M9 13v2"}]],"brain":[["path",{"d":"M12 18V5"}],["path",{"d":"M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4"}],["path",{"d":"M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294"}],["path",{"d":"M17.996 5.125a4 4 0 012.526 5.77"}],["path",{"d":"M18 18a4 4 0 002-7.465"}],["path",{"d":"M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517"}],["path",{"d":"M6 18a4 4 0 01-2-7.465"}],["path",{"d":"M6.004 5.125a4 4 0 00-2.526 5.77"}]],"briefcase":[["path",{"d":"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"}],["rect",{"width":"20","height":"14","x":"2","y":"6","rx":"2"}]],"calendar":[["path",{"d":"M8 2v3"}],["path",{"d":"M16 2v3"}],["rect",{"x":"3","y":"3","width":"18","height":"18","rx":"2"}],["path",{"d":"M3 9h18"}]],"camera":[["path",{"d":"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"}],["circle",{"cx":"12","cy":"13","r":"3"}]],"chart-column":[["path",{"d":"M3 3v16a2 2 0 0 0 2 2h16"}],["path",{"d":"M18 17V9"}],["path",{"d":"M13 17V5"}],["path",{"d":"M8 17v-3"}]],"chart-line":[["path",{"d":"M3 3v16a2 2 0 0 0 2 2h16"}],["path",{"d":"m19 9-5 5-4-4-3 3"}]],"code":[["path",{"d":"m16 18 6-6-6-6"}],["path",{"d":"m8 6-6 6 6 6"}]],"coins":[["path",{"d":"M13.744 17.736a6 6 0 1 1-7.48-7.48"}],["path",{"d":"M15 6h1v4"}],["path",{"d":"m6.134 14.768.866-.5 2 3.464"}],["circle",{"cx":"16","cy":"8","r":"6"}]],"compass":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"}]],"database":[["ellipse",{"cx":"12","cy":"5","rx":"9","ry":"3"}],["path",{"d":"M3 5V19A9 3 0 0 0 21 19V5"}],["path",{"d":"M3 12A9 3 0 0 0 21 12"}]],"file-text":[["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M10 9H8"}],["path",{"d":"M16 13H8"}],["path",{"d":"M16 17H8"}]],"film":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M7 3v18"}],["path",{"d":"M3 7.5h4"}],["path",{"d":"M3 12h18"}],["path",{"d":"M3 16.5h4"}],["path",{"d":"M17 3v18"}],["path",{"d":"M17 7.5h4"}],["path",{"d":"M17 16.5h4"}]],"flask-conical":[["path",{"d":"M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"}],["path",{"d":"M6.453 15h11.094"}],["path",{"d":"M8.5 2h7"}]],"folder":[["path",{"d":"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"}]],"globe":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"}],["path",{"d":"M2 12h20"}]],"graduation-cap":[["path",{"d":"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"}],["path",{"d":"M22 10v6"}],["path",{"d":"M6 12.5V16a6 3 0 0 0 12 0v-3.5"}]],"headphones":[["path",{"d":"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"}]],"heart":[["path",{"d":"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"}]],"house":[["path",{"d":"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"}],["path",{"d":"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"}]],"layers":[["path",{"d":"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"}],["path",{"d":"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"}],["path",{"d":"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"}]],"lightbulb":[["path",{"d":"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"}],["path",{"d":"M9 18h6"}],["path",{"d":"M10 22h4"}]],"message-circle":[["path",{"d":"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"}]],"notebook-pen":[["path",{"d":"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{"d":"M2 6h4"}],["path",{"d":"M2 10h4"}],["path",{"d":"M2 14h4"}],["path",{"d":"M2 18h4"}],["path",{"d":"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]],"package":[["path",{"d":"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"}],["path",{"d":"M12 22V12"}],["polyline",{"points":"3.29 7 12 12 20.71 7"}],["path",{"d":"m7.5 4.27 9 5.15"}]],"palette":[["path",{"d":"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"}],["circle",{"cx":"13.5","cy":"6.5","r":".5"}],["circle",{"cx":"17.5","cy":"10.5","r":".5"}],["circle",{"cx":"6.5","cy":"12.5","r":".5"}],["circle",{"cx":"8.5","cy":"7.5","r":".5"}]],"pen-tool":[["path",{"d":"m18 13-.654-4.736a4 4 0 00-2.756-3.266l-9.163-2.9a2 2 0 00-2.017.493l-.82.819a2 2 0 00-.492 2.017l2.9 9.163a4 4 0 003.266 2.756L13 18"}],["path",{"d":"M18.648 12.352a1.205 1.205 0 011.704 0l1.296 1.296a1.205 1.205 0 010 1.704l-6.296 6.296a1.205 1.205 0 01-1.704 0l-1.296-1.296a1.205 1.205 0 010-1.704z"}],["path",{"d":"m3 3 6.586 6.586"}],["circle",{"cx":"11","cy":"11","r":"2"}]],"plane":[["path",{"d":"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"}]],"puzzle":[["path",{"d":"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"}]],"rocket":[["path",{"d":"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"}],["path",{"d":"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"}],["path",{"d":"M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"}],["path",{"d":"M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"shopping-cart":[["path",{"d":"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"}],["path",{"d":"M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"}],["circle",{"cx":"18","cy":"20","r":"2"}],["circle",{"cx":"8","cy":"20","r":"2"}]],"sparkles":[["path",{"d":"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"}],["path",{"d":"M20 2v4"}],["path",{"d":"M22 4h-4"}],["circle",{"cx":"4","cy":"20","r":"2"}]],"sprout":[["path",{"d":"M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3"}],["path",{"d":"M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4"}],["path",{"d":"M5 21h14"}]],"target":[["circle",{"cx":"12","cy":"12","r":"10"}],["circle",{"cx":"12","cy":"12","r":"6"}],["circle",{"cx":"12","cy":"12","r":"2"}]],"terminal":[["path",{"d":"M12 19h8"}],["path",{"d":"m4 17 6-6-6-6"}]],"trophy":[["path",{"d":"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"}],["path",{"d":"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"}],["path",{"d":"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"}],["path",{"d":"M4 22h16"}],["path",{"d":"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"}],["path",{"d":"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"}]],"users":[["path",{"d":"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}],["path",{"d":"M16 3.128a4 4 0 0 1 0 7.744"}],["path",{"d":"M22 21v-2a4 4 0 0 0-3-3.87"}],["circle",{"cx":"9","cy":"7","r":"4"}]],"wrench":[["path",{"d":"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"}]]};
 		const PROJECT_ICON_NAMES = Object.keys(PROJECT_ICON_SHAPES);
@@ -2062,9 +2066,9 @@ window.__ModuleLoader__.load({
 		function projectLook(p) {
 			let hash = 0;
 			for (const ch of String((p && p.id) || "")) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
-			const colors = Object.keys(PROJECT_TINTS), raw = p && p.icon;
+			const colors = Object.keys(PROJECT_TINTS).filter(c => !WARM_TINTS.has(c)), raw = p && p.icon;
 			const icon = raw && PROJECT_ICON_SHAPES[raw] ? raw : raw && LEGACY_PROJECT_EMOJI[raw] ? LEGACY_PROJECT_EMOJI[raw] : PROJECT_ICON_NAMES[hash % PROJECT_ICON_NAMES.length];
-			return { icon, color: p && PROJECT_TINTS[p.color] ? p.color : colors[hash % colors.length] };
+			return { icon, color: p && PROJECT_TINTS[p.color] && !WARM_TINTS.has(p.color) ? p.color : colors[hash % colors.length] };
 		}
 		function ProjectGlyph({ name, color, size }) {
 			return h("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: PROJECT_TINTS[color] || "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
@@ -2091,7 +2095,7 @@ window.__ModuleLoader__.load({
 				h("div", { className: "mp4-iconpick-head" }, h(ProjectMark, { p: project, size: 30 }), h("b", null, "图标和颜色"),
 					h("button", { type: "button", className: "mp4-link-btn mp4-iconpick-toggle", "aria-expanded": open, onClick: () => setOpen(v => !v) }, open ? "收起" : "换一个")),
 				open ? h("div", { className: "mp4-iconpick-grid" }, PROJECT_ICON_NAMES.map(icon => h("button", { key: icon, type: "button", disabled: busy, className: "mp4-iconpick-emoji" + (icon === look.icon ? " mp4-iconpick-on" : ""), "aria-label": `图标 ${icon}`, title: icon, onClick: () => pick({ icon }) }, h(ProjectGlyph, { name: icon, color: look.color, size: 18 })))) : null,
-				open ? h("div", { className: "mp4-iconpick-colors" }, Object.entries(PROJECT_TINTS).map(([name, tint]) => h("button", { key: name, type: "button", disabled: busy, className: "mp4-iconpick-color" + (name === look.color ? " mp4-iconpick-on" : ""), "aria-label": `颜色 ${name}`, style: { background: tint }, onClick: () => pick({ color: name }) }))) : null,
+				open ? h("div", { className: "mp4-iconpick-colors" }, Object.entries(PROJECT_TINTS).filter(([name]) => !WARM_TINTS.has(name)).map(([name, tint]) => h("button", { key: name, type: "button", disabled: busy, className: "mp4-iconpick-color" + (name === look.color ? " mp4-iconpick-on" : ""), "aria-label": `颜色 ${name}`, style: { background: tint }, onClick: () => pick({ color: name }) }))) : null,
 				error ? h("p", { className: "mp-error" }, error) : null);
 		}
 		// ---------------------------------------------------------------- source and app icons
@@ -2121,9 +2125,7 @@ window.__ModuleLoader__.load({
 		function iconSpec(name) {
 			const text = String(name || "").trim(), known = APP_ICONS[APP_ICON_NAMES[text.toLowerCase()]];
 			if (known) return known;
-			let hash = 0;
-			for (const ch of text) hash = (hash * 31 + ch.codePointAt(0)) % 360;
-			return { letter: ([...text][0] || "·").toUpperCase(), bg: `hsl(${hash} 42% 46%)`, fg: "#fff" };
+			return { letter: ([...text][0] || "·").toUpperCase(), bg: "var(--rx-gray-4)", fg: "var(--rx-gray-11)" };
 		}
 		function AppIcon({ name, size = 16 }) {
 			const spec = iconSpec(name), inner = Math.round(size * (spec.full ? 1 : 0.68));
@@ -2133,8 +2135,14 @@ window.__ModuleLoader__.load({
 				spec.letter ? spec.letter : h("svg", { viewBox: "0 0 24 24", width: inner, height: inner, fill: "currentColor" },
 					spec.shapes ? spec.shapes.map(([d, fill], i) => h("path", { key: i, d, fill })) : h("path", { d: APP_ICON_PATHS[spec.d], fillRule: "evenodd" })));
 		}
-		/** The personal assistant wherever it appears as a source: its pixel figure, as the owner made it. */
+		/**
+		 * No avatar (owner 2026-12-14: 「助理的形象都可以去掉」): the assistant shows as a plain line icon where a source needs
+		 * a mark, and as nothing at the head of its conversation. The drawn figure and the mark stay in the code; true brings them back.
+		 */
+		const SHOW_AVATAR = false;
+		/** The personal assistant wherever it appears as a source: a line icon (its figure when SHOW_AVATAR). */
 		function MiraAvatar({ size = 16, title }) {
+			if (!SHOW_AVATAR) return h("span", { className: "mp4-kb-glyph", title, "aria-hidden": true }, h(Icon, { name: "spark", size }));
 			return h("span", { className: "mp4-app mp4-app-sticker", title, "aria-hidden": true, style: { width: size, height: size } }, h(MiraPortrait, { size }));
 		}
 		function Dot({ tone }) { return h("i", { className: "mp4-dot mp4-dot-" + tone, "aria-hidden": true }); }
@@ -2395,6 +2403,7 @@ window.__ModuleLoader__.load({
 			const nav = useSnapshot(), personal = usePersonal();
 			const scene = workspaceScene(allTasks(nav).map(x => x.t), personal.status === "running", Date.now());
 			const face = scene.state === "sleeping" ? "neutral" : scene.state;
+			if (!SHOW_AVATAR) return h("span", { className: "mp4-entry-dot", title: scene.title, style: { width: size, height: size } }, h(Icon, { name: "spark", size: Math.round(size * 0.8) }));
 			return h("span", { className: "mp4-entry-dot", title: scene.title, style: { width: size, height: size } }, h(MiraPortrait, { size, face }));
 		}
 		/** The assistant's pixel avatar at the head of its own conversation; nothing in other conversations. */
@@ -2476,6 +2485,24 @@ window.__ModuleLoader__.load({
 			for (const a of [...(t.attachments || [])].reverse()) { const f = files.find(x => x.id === a.fileId); if (f) return f; }
 			return null;
 		}
+		/** Every file a task delivered that the project still lists, newest first, each once. */
+		function taskOutputs(project, t) {
+			const files = project.files || [], seen = new Set(), out = [];
+			for (const a of [...(t.attachments || [])].reverse()) { const f = files.find(x => x.id === a.fileId); if (f && !seen.has(f.id)) { seen.add(f.id); out.push(f); } }
+			return out;
+		}
+		/** The task search: the words in the title or the summary, case aside. */
+		const matchTask = (t, q) => { const k = String(q || "").trim().toLowerCase(); return !k || [t.title, t.summary].some(x => String(x || "").toLowerCase().includes(k)); };
+		/** A file counts as 新内容 when it arrived after this browser first showed the project and has not been opened since. */
+		const isNewFile = (f, seen) => !!seen && (f.at || 0) > seen.since && !seen.ids.includes(f.id);
+		function useSeenFiles(projectId) {
+			const key = "seen-files:" + projectId;
+			const [seen, setSeen] = useState(() => { try { const v = JSON.parse(readPref(key) || "null"); if (v && typeof v.since === "number" && Array.isArray(v.ids)) return v; } catch (_) {} const v = { since: Date.now(), ids: [] }; writePref(key, JSON.stringify(v)); return v; });
+			const mark = f => setSeen(old => { if (old.ids.includes(f.id)) return old; const next = { since: old.since, ids: [...old.ids, f.id].slice(-500) }; writePref(key, JSON.stringify(next)); return next; });
+			return [seen, mark];
+		}
+		/** Whether a file has a picture to show: an image, or a text file small enough to read its first lines. */
+		const hasPreview = f => isImagePath(f.path, f.mime) || ((String(f.mime || "").startsWith("text/") || f.mime === "application/json") && f.size <= 512 * 1024);
 		const thumbText = new Map();
 		/** A small picture of a file: an image as itself, a text file's first lines, anything else its kind. */
 		function FileThumb({ project, file }) {
@@ -2495,15 +2522,35 @@ window.__ModuleLoader__.load({
 					: h("span", { className: "mp4-thumb-kind" }, ext || "FILE"));
 		}
 		/** Recent outputs as cards (preview, title, how long ago), then 查看全部, the way Claude Projects opens a project. */
-		function RecentFiles({ project, sessionId }) {
-			const files = recentFiles(project.files);
+		const RECENT_MAX = 12;
+		function RecentFiles({ project, sessionId, folded, toggle, seen, markSeen }) {
+			const files = recentFiles(project.files, RECENT_MAX);
 			if (!files.length) return null;
-			const open = f => { if (!openDocTab(project.id, f) && sessionId) revealTabs(sessionId, ["mira-projects-project-files"]); };
-			return h("div", { className: "mp4-recent", role: "list", "aria-label": "最近的文件" },
-				files.map(f => h("button", { key: f.id, type: "button", role: "listitem", className: "mp4-fcard", title: f.path, onClick: () => open(f) },
-					h(FileThumb, { project, file: f }),
-					h("span", { className: "mp4-fcard-foot" }, h("span", { className: "mp4-fcard-name mp4-ell" }, f.path.split("/").at(-1)), h("span", { className: "mp4-fcard-time" }, shortAgo(f.at))))),
-				sessionId ? h("button", { type: "button", className: "mp4-fcard mp4-fcard-all", title: `${(project.files || []).length} 个文件`, onClick: () => revealTabs(sessionId, ["mira-projects-project-files"]) }, "查看全部") : null);
+			const open = f => { markSeen(f); if (!openDocTab(project.id, f) && sessionId) revealTabs(sessionId, ["mira-projects-project-files"]); };
+			const shut = folded.has("outputs");
+			return h("section", { className: "mp4-outs" },
+				h("button", { type: "button", className: "mp4-tgroup-head", "aria-expanded": !shut, onClick: () => toggle("outputs") },
+					"产物", h("span", { className: "mp-sec-chev" + (shut ? "" : " mp-sec-chev-on") }, h(Icon, { name: "chevron", size: 12 }))),
+				shut ? null : h("div", { className: "mp4-recent", role: "list", "aria-label": "最近的产物" },
+					files.map(f => h("button", { key: f.id, type: "button", role: "listitem", className: "mp4-fcard", title: f.path, onClick: () => open(f) },
+						h("span", { className: "mp4-fcard-pic" }, hasPreview(f) ? h(FileThumb, { project, file: f }) : h("span", { className: "mp4-thumb mp4-thumb-none" }, h(Icon, { name: "file", size: 16 })),
+							isNewFile(f, seen) ? h("span", { className: "mp4-new" }, "新内容") : null),
+						h("span", { className: "mp4-fcard-foot" }, h("span", { className: "mp4-fcard-name mp4-ell" }, f.path.split("/").at(-1)), h("span", { className: "mp4-fcard-time" }, shortAgo(f.at))))),
+					sessionId ? h("button", { type: "button", className: "mp4-fcard mp4-fcard-all", title: `${(project.files || []).length} 个文件`, onClick: () => revealTabs(sessionId, ["mira-projects-project-files"]) }, "查看全部") : null));
+		}
+		/** What a task delivered, under its row: up to five cards; past five, the fifth is dimmed and says how many more. */
+		const OUT_MAX = 5;
+		function TaskOutputs({ project, files, seen, markSeen, onMore }) {
+			if (!files.length) return null;
+			const shown = files.slice(0, OUT_MAX), more = files.length - OUT_MAX + 1;
+			return h("div", { className: "mp4-trow-outs" }, shown.map((f, i) => {
+				const plus = files.length > OUT_MAX && i === OUT_MAX - 1, name = f.path.split("/").at(-1);
+				const open = () => { if (plus) return onMore(); markSeen(f); if (!openDocTab(project.id, f)) onMore(); };
+				return h("button", { key: f.id, type: "button", className: "mp4-trow-out" + (plus ? " mp4-trow-out-more" : ""), title: plus ? `还有 ${more} 个产物` : [name, sizeLabel(f.size), shortAgo(f.at)].filter(Boolean).join(" · "), "aria-label": plus ? `还有 ${more} 个产物` : "打开 " + name, onClick: open },
+					hasPreview(f) ? h(FileThumb, { project, file: f }) : h("span", { className: "mp4-thumb mp4-thumb-none" }, h(Icon, { name: "file", size: 16 }), h("span", { className: "mp4-ell" }, name)),
+					!plus && isNewFile(f, seen) ? h("span", { className: "mp4-new" }, "新内容") : null,
+					plus ? h("span", { className: "mp4-trow-out-plus" }, `+${more}`) : null);
+			}));
 		}
 		/** Which groups the owner folded, kept per browser; 已完成 starts folded. */
 		function useFolded() {
@@ -2512,10 +2559,10 @@ window.__ModuleLoader__.load({
 			return [folded, toggle];
 		}
 		function ProjectTasks({ project, onOpen, activeId, sessionId }) {
-			const snap = useSnapshot(), computers = snap.computers || [], [folded, toggle] = useFolded();
+			const snap = useSnapshot(), computers = snap.computers || [], [folded, toggle] = useFolded(), [seen, markSeen] = useSeenFiles(project.id), [q, setQ] = useState("");
 			// A row as Claude Projects draws a thread: status, title, the computer it runs on; where it stands; what it delivered, hung off a thin line.
 			const row = t => {
-				const out = taskOutput(project, t), line = taskNow(t) || t.summary || "", pc = t.computer ? computers.find(c => c.id === t.computer) : null;
+				const outs = taskOutputs(project, t), line = taskNow(t) || t.summary || "", pc = t.computer ? computers.find(c => c.id === t.computer) : null;
 				return h("div", { key: t.id, className: "mp4-trow" + (activeId === t.id ? " mp4-trow-on" : "") },
 					h("button", { type: "button", className: "mp4-row mp4-row-line", title: [t.title, t.experience?.reason || taskPill(t)[0], t.summary].filter(Boolean).join("\n"), onClick: () => onOpen(t.id) },
 						h(StatusIcon, { status: isIdle(t) ? "idle" : taskStatus(t) }),
@@ -2525,18 +2572,20 @@ window.__ModuleLoader__.load({
 							line ? h("span", { className: "mp4-ell mp4-row-now" }, line) : null),
 						h(TaskProgress, { thread: t }),
 						h("span", { className: "mp4-time mp4-muted" }, t.updatedAt ? shortAgo(t.updatedAt) : "")),
-					out ? h("button", { type: "button", className: "mp4-trow-out", title: [out.path.split("/").at(-1), sizeLabel(out.size), shortAgo(out.at)].filter(Boolean).join(" · "), "aria-label": "打开 " + out.path.split("/").at(-1), onClick: () => { if (!openDocTab(project.id, out)) onOpen(t.id); } },
-						h(FileThumb, { project, file: out })) : null);
+					h(TaskOutputs, { project, files: outs, seen, markSeen, onMore: () => onOpen(t.id) }));
 			};
 			// Grouped by what each task needs, as Claude Projects groups its threads; each heading folds its group.
-			const groups = taskGroups(project.threads), archived = project.threads.filter(t => t.resolved && t.state !== "done");
+			const all = project.threads.filter(t => matchTask(t, q));
+			const groups = taskGroups(all), archived = all.filter(t => t.resolved && t.state !== "done");
 			return h("div", { className: "mp4-tgroups" },
-				h(RecentFiles, { project, sessionId }),
+				project.threads.length ? h("label", { className: "mp4-tsearch" }, h(Icon, { name: "search", size: 16 }),
+					h("input", { type: "search", value: q, placeholder: "搜索任务", "aria-label": "搜索任务", onChange: e => setQ(e.target.value) })) : null,
+				h(RecentFiles, { project, sessionId, folded, toggle, seen, markSeen }),
 				groups.map(g => h("section", { key: g.key, className: "mp4-tgroup" },
 					h("button", { type: "button", className: "mp4-tgroup-head", "aria-expanded": !folded.has(g.key), onClick: () => toggle(g.key) },
 						`${g.label} · ${g.items.length}`, h("span", { className: "mp-sec-chev" + (folded.has(g.key) ? "" : " mp-sec-chev-on") }, h(Icon, { name: "chevron", size: 12 }))),
 					folded.has(g.key) ? null : g.items.map(row))),
-				groups.length + archived.length === 0 ? h(TasksEmpty) : null,
+				groups.length + archived.length === 0 ? (q.trim() ? h("p", { className: "mp4-tsearch-none" }, `没有找到「${q.trim()}」`) : h(TasksEmpty)) : null,
 				archived.length ? h("details", { className: "mp4-fold" }, h("summary", null, `已归档 ${archived.length}`), archived.map(row)) : null);
 		}
 
@@ -3450,6 +3499,7 @@ window.__ModuleLoader__.load({
 		 * into the composer. Status names live in tooltips. Lanes sit side by side when the panel is wide and stack when narrow.
 		 */
 		function MiraInbox({ today, waiting, nav, openTaskBy }) {
+			const [read, markRead] = useReadNotes();
 			const [error, setError] = useState(null), [whole, setWhole] = useState({}), [showDone, setShowDone] = useState(false);
 			const draft = (from, text) => setError(draftInto(from, text) ? null : "先打开个人助理的对话，再点这里");
 			const say = kanbanLine({ dream: today.dream, now: Date.now(), hidden: kanbanHidden });
@@ -3499,7 +3549,7 @@ window.__ModuleLoader__.load({
 			const news = notes.map(note), shownNews = whole.news ? news : news.slice(0, 8);
 			const shownGroups = whole.progress ? groups : groups.slice(0, 4);
 			if (today.board) return h(React.Fragment, null,
-				h(MiraBoard, { board: today.board, known, notes, noteRow: n => noteRow(n, sourceIcon, run, react, draft), whole, setWhole, diary, openTaskBy }),
+				h(MiraBoard, { board: today.board, known, notes, noteRow: n => noteRow(n, sourceIcon, run, react, draft, !read.has(n.key), () => markRead(n.key)), whole, setWhole, diary, openTaskBy }),
 				error ? h("p", { className: "mp4-err" }, error) : null);
 			const blocks = [
 				groups.length || doneCount ? h("section", { key: "progress", className: "mp4-kb-lane mp4-kb-lane-progress" }, head("项目进展", [doneTool]),
@@ -3551,19 +3601,25 @@ window.__ModuleLoader__.load({
 			return sections.length ? h("div", { className: "mp4-bd" }, sections) : h("p", { className: "mp4-ib-empty" }, "现在没有要你处理的事。");
 		}
 		/** One piece of news or suggestion as a list row: where it came from, what it is, one line more, when; × sets it aside. */
-		function noteRow(n, sourceIcon, run, react, draft) {
+		/** Which notes the owner has opened or set aside, kept per browser: the rest show as unread. */
+		function useReadNotes() {
+			const [read, setRead] = useState(() => { try { return new Set(JSON.parse(readPref("read-notes") || "[]")); } catch (_) { return new Set(); } });
+			const mark = key => setRead(old => { if (old.has(key)) return old; const next = new Set([...old, key].slice(-500)); writePref("read-notes", JSON.stringify([...next])); return next; });
+			return [read, mark];
+		}
+		function noteRow(n, sourceIcon, run, react, draft, unread = false, markRead = () => {}) {
 			const reply = noteAsks(n)[0][1];
 			const dismiss = n.from === "followup" ? ["不用回", () => run(() => act("followupDismiss", { conversation: n.f.conversation, through: n.f.through }))]
 				: n.from === "card" ? ["不用了", () => run(() => act("cardAction", { projectId: "hub", cardId: n.card.id, actionId: "dismiss" }))]
 				: ["不感兴趣", () => react(n.pick, "not_interested")];
 			const after = n.from === "pick" ? () => react(n.pick, n.lane === "do" ? "started" : n.lane === "read" ? "opened" : "noted") : null;
-			const open = from => { draft(from, reply); if (after) after(); };
-			return h("div", { key: n.key, className: "mp4-bd-msg", role: "button", tabIndex: 0, title: `填进输入框：${reply}`,
+			const open = from => { markRead(); draft(from, reply); if (after) after(); };
+			return h("div", { key: n.key, className: "mp4-bd-msg" + (unread ? " mp4-bd-unread" : ""), role: "button", tabIndex: 0, title: `填进输入框：${reply}`, "aria-label": (unread ? "未读：" : "") + n.title,
 				onClick: e => open(e.currentTarget), onKeyDown: e => { if (e.key === "Enter" && e.target === e.currentTarget) open(e.currentTarget); } },
 				h("span", { className: "mp4-bd-msg-ic" }, sourceIcon(n, 16)),
 				h("span", { className: "mp4-bd-msg-b" }, h("b", null, n.title), n.text ? h("span", null, n.from === "followup" ? `「${n.text}」` : n.text) : null),
 				h("time", null, n.at ? ago(n.at) : ""),
-				h("button", { type: "button", className: "mp4-kb-x", title: dismiss[0], "aria-label": dismiss[0], onClick: e => { e.stopPropagation(); dismiss[1](); } }, h(Icon, { name: "close", size: 12 })));
+				h("button", { type: "button", className: "mp4-kb-x", title: dismiss[0], "aria-label": dismiss[0], onClick: e => { e.stopPropagation(); markRead(); dismiss[1](); } }, h(Icon, { name: "close", size: 12 })));
 		}
 
 		// ---------------------------------------------------------------- 技能自迭代: an executor's 做事说明 and its versions
@@ -3875,7 +3931,7 @@ window.__ModuleLoader__.load({
 			return h(React.Fragment, null,
 				sourceRef ? null : h("div", { className: "mp4-page-head" }, h("h3", { className: "mp4-tab-title" }, "助理设置")),
 				sourceRef ? h(React.Fragment, null, h(SourcePanel, { key: sourceRef, sourceRef }), h("button", { type: "button", className: "mp4-link-btn", onClick: () => setSourceRef(null) }, "‹ 返回")) : h(React.Fragment, null, h("div", { className: "mp4-setlist" },
-					row("形象与快捷键", snap.look ? `${snap.look.name}，${hotkeyLabel(snap.look.hotkey)}${snap.look.hotkey ? " 呼出" : ""}` : "捏一个你的助理", () => openStudio()),
+					row(SHOW_AVATAR ? "形象与快捷键" : "名字、性格与快捷键", snap.look ? `${snap.look.name}，${hotkeyLabel(snap.look.hotkey)}${snap.look.hotkey ? " 呼出" : ""}` : "设置你的助理", () => openStudio()),
 					Array.isArray(snap.observationDevices) ? row("活动与设备", "电脑端采集的活动和设备", () => setDialog("observations")) : null,
 					row("邮件与飞书来源", "个人助理能读的外部资料", () => setDialog("connectors")),
 					row("飞书实时读取", "读取飞书消息和文档，只读", () => setDialog(dialog === "feishuLive" ? null : "feishuLive")),
@@ -4536,7 +4592,7 @@ window.__ModuleLoader__.load({
 		 * The assistant's mark: no character, only the pixel feel. A 7 × 7 tile in the colour of what it is doing; the inner pixels
 		 * say the rest: running pixels cycle, waiting is one dot, done is a check, idle is a dim line.
 		 */
-		const MARK_FILL = { working: "#0090ff", waiting: "#eab308", done: "#30a46c", sleeping: "#8d8d8d" };
+		const MARK_FILL = { working: "#4176e6", waiting: "#4176e6", done: "#30a46c", sleeping: "#8d8d8d" };
 		const MARK_INNER = { working: [[2, 2], [3, 2], [4, 2], [4, 3], [4, 4], [3, 4], [2, 4], [2, 3]], waiting: [[3, 3]], done: [[1, 3], [2, 4], [3, 3], [4, 2], [5, 1]], sleeping: [[2, 3], [3, 3], [4, 3]] };
 		function PixelMark({ state = "sleeping", size = 44 }) {
 			const fill = MARK_FILL[state] || MARK_FILL.sleeping, inner = MARK_INNER[state] || MARK_INNER.sleeping;
@@ -4935,7 +4991,7 @@ window.__ModuleLoader__.load({
 			const group = (label, body) => h("div", { className: "mp4-studio-grp" }, h("p", { className: "mp4-studio-q" }, label), body);
 			const chip = (on, label, onClick, key) => h("button", { key: key || label, type: "button", className: "mp4-chip" + (on ? " mp4-chip-on" : ""), "aria-pressed": on, onClick }, label);
 			const steps = [
-				h("div", { key: 0, className: "mp4-studio-body" },
+				SHOW_AVATAR && h("div", { key: 0, className: "mp4-studio-body" },
 					group("样子", h("div", { className: "mp4-picks" }, LOOK_TEMPLATES.map(t => opt(isTemplate(draft, t), t.name, { ...t, template: null }, () => setLook({ template: t.id, color: t.color, shape: t.shape, eyes: t.eyes, accessory: t.accessory, name: draft.name === (LOOK_TEMPLATES.find(x => isTemplate(draft, x))?.name ?? "") ? t.name : draft.name }), t.id, true)))),
 					group("颜色", h("div", { className: "mp4-swatches", role: "radiogroup", "aria-label": "颜色" }, Object.keys(LOOK_FILLS).map(c => h("button", { key: c, type: "button", role: "radio", "aria-checked": draft.color === c, "aria-label": LOOK_LABELS.color[c], title: LOOK_LABELS.color[c],
 						className: "mp4-swatch" + (draft.color === c ? " mp4-swatch-on" : ""), style: { background: LOOK_FILLS[c], color: LOOK_FILLS[c] }, onClick: () => setLook({ color: c }) })))),
@@ -4954,17 +5010,17 @@ window.__ModuleLoader__.load({
 						h("div", { className: "mp4-chips" },
 							h("button", { type: "button", className: "mp4-key" + (recording ? " mp4-key-on" : ""), onClick: () => setRecording(true) }, recording ? "按下新的组合键…" : hotkeyLabel(draft.hotkey)),
 							draft.hotkey ? h("button", { type: "button", className: "mp4-mem-link", onClick: () => setDraft(d => ({ ...d, hotkey: null })) }, "不用") : h("button", { type: "button", className: "mp4-mem-link", onClick: () => setDraft(d => ({ ...d, hotkey: { ...DEFAULT_HOTKEY } })) }, "用默认")))),
-			];
-			const titles = ["形象", "性格与呼出"];
+			].filter(Boolean);
+			const titles = SHOW_AVATAR ? ["形象", "性格与呼出"] : [];
 			return h("div", { className: "mp4-studio-veil", onClick: e => { if (e.target === e.currentTarget && !busy) onClose(); } },
-				h("div", { className: "mp4-studio", role: "dialog", "aria-modal": true, "aria-label": "捏一个你的助理" },
+				h("div", { className: "mp4-studio", role: "dialog", "aria-modal": true, "aria-label": "设置你的助理" },
 					h("div", { className: "mp4-studio-head" },
-						h("b", null, first ? "捏一个你的助理" : "形象与快捷键"),
+						h("b", null, first ? (SHOW_AVATAR ? "捏一个你的助理" : "设置你的助理") : SHOW_AVATAR ? "形象与快捷键" : "名字、性格与快捷键"),
 						h("div", { className: "mp4-studio-steps" }, titles.map((t, i) => h("button", { key: t, type: "button", className: "mp4-studio-step" + (i === step ? " mp4-studio-step-on" : ""), onClick: () => setStep(i) }, t))),
 						h("button", { type: "button", className: "mp4-dock-x", "aria-label": "关闭", onClick: onClose, disabled: !!busy }, h(Icon, { name: "close", size: 14 }))),
 					h("div", { className: "mp4-studio-main" },
 						h("div", { className: "mp4-studio-stage" },
-							h(MiraPortrait, { look: draft, size: 112 }),
+							SHOW_AVATAR ? h(MiraPortrait, { look: draft, size: 112 }) : null,
 							h("input", { className: "mp4-studio-name", value: draft.name, maxLength: 12, placeholder: "名字", onChange: e => setDraft(d => ({ ...d, name: e.target.value })), "aria-label": "助理的名字" }),
 							draft.traits.length ? h("span", { className: "mp4-muted" }, draft.traits.join("、")) : null),
 						steps[step]),
@@ -5101,12 +5157,12 @@ window.__ModuleLoader__.load({
 --selected:var(--fill-active);--brand:var(--accent);--attention:var(--accent);--attention-strong:var(--accent);--attention-soft:var(--accent-soft);
 --danger-strong:var(--dsw-alias-state-error-primary,rgb(236,19,19));--float:0 0 0 1px var(--hair),0 12px 32px -12px rgba(15,17,21,.24);
 --s-cyan:var(--accent);--s-cyan-soft:var(--accent-soft);
---s-pink:var(--dsw-alias-state-warn-primary,rgb(245,158,11));--s-pink-soft:var(--dsw-alias-state-warn-tertiary,rgb(254,245,231));
+--s-pink:var(--dsw-alias-label-primary,rgb(15,17,21));--s-pink-soft:var(--dsw-alias-interactive-bg-hover,rgba(38,49,72,.06));
 --s-lav:var(--dsw-alias-state-success-primary,rgb(34,197,94));--s-lav-soft:var(--dsw-alias-state-success-tertiary,rgb(230,250,237));
 --s-lime:var(--s-lav);--s-lime-soft:var(--s-lav-soft);
 --s-orange:var(--dsw-alias-state-error-secondary,rgb(242,90,90));--s-orange-soft:rgba(242,90,90,.1);
 --s-stone:rgb(173,178,184);--s-stone-soft:var(--fill-muted);
---s-yellow:rgb(247,173,49);--s-yellow-soft:var(--s-pink-soft);
+--s-yellow:var(--dsw-alias-state-business-primary,#4176e6);--s-yellow-soft:var(--s-pink-soft);
 --lavender:var(--fill-muted)}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) :is(.mp-page,.mp-trace-dialog,.mp-observation-dialog,.mp-handoff-dialog){--fg:var(--dsw-alias-label-primary,rgb(249,250,251));--fg-muted:var(--dsw-alias-label-secondary,rgb(207,211,214));--fg-hint:var(--dsw-alias-label-tertiary,rgb(173,178,184));--fg-disabled:var(--dsw-alias-label-caption,rgb(129,133,140));
 --canvas:var(--dsw-alias-bg-base,rgb(21,21,23));--card:var(--dsw-alias-bg-layer-1,rgb(35,35,36));--popover:var(--dsw-alias-bg-layer-3,rgb(53,54,56));--sidebar:rgb(27,27,28);
@@ -5114,14 +5170,14 @@ window.__ModuleLoader__.load({
 --hair:var(--dsw-alias-border-l2,rgba(255,255,255,.12));--seam:var(--dsw-alias-border-l3,rgba(255,255,255,.16));--strong:var(--dsw-alias-border-l4,rgba(255,255,255,.2));
 --accent:var(--dsw-alias-state-business-primary,rgb(103,158,254));--accent-soft:var(--dsw-alias-state-business-tertiary,rgb(52,65,91));
 --danger-strong:var(--dsw-alias-state-error-primary,rgb(242,90,90));--float:0 0 0 1px var(--hair),0 16px 40px -12px rgba(0,0,0,.8);
---s-pink-soft:var(--dsw-alias-state-warn-tertiary,rgb(39,36,31));--s-lav-soft:var(--dsw-alias-state-success-tertiary,rgb(35,60,44));--s-orange-soft:rgba(242,90,90,.15)}}
+--s-pink-soft:var(--dsw-alias-interactive-bg-hover,rgba(255,255,255,.06));--s-lav-soft:var(--dsw-alias-state-success-tertiary,rgb(35,60,44));--s-orange-soft:rgba(242,90,90,.15)}}
 html[data-theme="dark"] :is(.mp-page,.mp-trace-dialog,.mp-observation-dialog,.mp-handoff-dialog),html.dark :is(.mp-page,.mp-trace-dialog,.mp-observation-dialog,.mp-handoff-dialog){--fg:var(--dsw-alias-label-primary,rgb(249,250,251));--fg-muted:var(--dsw-alias-label-secondary,rgb(207,211,214));--fg-hint:var(--dsw-alias-label-tertiary,rgb(173,178,184));--fg-disabled:var(--dsw-alias-label-caption,rgb(129,133,140));
 --canvas:var(--dsw-alias-bg-base,rgb(21,21,23));--card:var(--dsw-alias-bg-layer-1,rgb(35,35,36));--popover:var(--dsw-alias-bg-layer-3,rgb(53,54,56));--sidebar:rgb(27,27,28);
 --fill-muted:var(--dsw-alias-markdown-tag,rgb(44,44,46));--fill-subtle:rgba(255,255,255,.03);--fill-medium:var(--dsw-alias-interactive-bg-hover,rgba(255,255,255,.08));--fill-active:var(--dsw-alias-interactive-bg-active,rgba(255,255,255,.14));
 --hair:var(--dsw-alias-border-l2,rgba(255,255,255,.12));--seam:var(--dsw-alias-border-l3,rgba(255,255,255,.16));--strong:var(--dsw-alias-border-l4,rgba(255,255,255,.2));
 --accent:var(--dsw-alias-state-business-primary,rgb(103,158,254));--accent-soft:var(--dsw-alias-state-business-tertiary,rgb(52,65,91));
 --danger-strong:var(--dsw-alias-state-error-primary,rgb(242,90,90));--float:0 0 0 1px var(--hair),0 16px 40px -12px rgba(0,0,0,.8);
---s-pink-soft:var(--dsw-alias-state-warn-tertiary,rgb(39,36,31));--s-lav-soft:var(--dsw-alias-state-success-tertiary,rgb(35,60,44));--s-orange-soft:rgba(242,90,90,.15)}
+--s-pink-soft:var(--dsw-alias-interactive-bg-hover,rgba(255,255,255,.06));--s-lav-soft:var(--dsw-alias-state-success-tertiary,rgb(35,60,44));--s-orange-soft:rgba(242,90,90,.15)}
 .mp-page{display:grid;grid-template-columns:248px minmax(0,1fr);width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;color:var(--fg);background:var(--canvas);font-family:var(--sans);font-size:14px;line-height:24px;position:relative;-webkit-font-smoothing:antialiased}
 .mp-page.mp-with-thread{grid-template-columns:minmax(300px,360px) minmax(0,1fr)}
 .mp-page.mp-no-list{grid-template-columns:minmax(0,1fr)}
@@ -5220,11 +5276,11 @@ html[data-theme="dark"] :is(.mp-page,.mp-trace-dialog,.mp-observation-dialog,.mp
 .mp-workspace-group-label,.mp-workspace-archive>summary{padding:8px 8px 4px;font-size:14px;line-height:24px;color:var(--dsw-alias-label-tertiary)}.mp-workspace-archive>summary{cursor:pointer}
 .mp-workspace-dot{width:6px;height:6px;background:var(--dsw-alias-label-caption,var(--rx-gray-9));border-radius:50%;flex:none}
 .mp-workspace-working{background:var(--dsw-alias-state-business-primary,var(--rx-blue-9))}
-.mp-workspace-blocked{background:var(--dsw-alias-state-warn-primary,var(--rx-amber-9))}
+.mp-workspace-blocked{background:var(--mp4-attn-dot)}
 .mp-workspace-review_ready,.mp-workspace-done{background:var(--dsw-alias-state-success-primary,var(--rx-green-9))}
 .mp-workspaces .mp-workspace-project>span{flex:1}
 .mp-workspace-meta{flex:none;font-size:14px;color:var(--dsw-alias-label-tertiary);line-height:24px}
-.mp-workspace-meta-wait{color:var(--rx-yellow-11)}
+.mp-workspace-meta-wait{color:var(--mp4-attn)}
 .mp-workspaces .mp-workspace-recent{align-items:center;padding:4px 8px}
 .mp-workspace-recent>.mp-workspace-recent-title{flex:1;min-width:0}
 .mp-workspace-recent-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -5498,9 +5554,9 @@ html[data-theme="dark"] :is(.mp-page,.mp-trace-dialog,.mp-observation-dialog,.mp
 .mp-composer .mp-error{padding:0}
 .mp-offline{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-size:14px;padding:8px 12px;border-radius:8px;background:oklch(0.2634 0.0093 294.92);color:oklch(0.9647 0.0027 286.35);line-height:24px}
 /* ---------------------------------------------------------------- v4: DSH-session frame */
-:root{--rx-gray-1:#fcfcfc;--rx-gray-2:#f9f9f9;--rx-gray-3:#f0f0f0;--rx-gray-4:#e8e8e8;--rx-gray-5:#e0e0e0;--rx-gray-6:#d9d9d9;--rx-gray-7:#cecece;--rx-gray-8:#bbbbbb;--rx-gray-9:#8d8d8d;--rx-gray-10:#838383;--rx-gray-11:#646464;--rx-gray-12:#202020;--rx-blue-3:#e6f4fe;--rx-blue-6:#acd8fc;--rx-blue-9:#0090ff;--rx-blue-11:#0d74ce;--rx-green-3:#e6f6eb;--rx-green-6:#adddc0;--rx-green-9:#30a46c;--rx-green-11:#218358;--rx-red-3:#feebec;--rx-red-6:#fdbdbe;--rx-red-9:#e5484d;--rx-red-11:#ce2c31;--rx-orange-3:#ffefd6;--rx-orange-6:#ffc182;--rx-orange-9:#f76b15;--rx-orange-11:#cc4e00;--rx-amber-3:#fff7c2;--rx-amber-6:#f3d673;--rx-amber-9:#ffc53d;--rx-amber-11:#ab6400;--rx-yellow-11:#9e6c00;--rx-teal-3:#e0f8f3;--rx-teal-6:#a1ded2;--rx-teal-9:#12a594;--rx-teal-11:#008573;--rx-purple-3:#f7edfe;--rx-purple-6:#e0c4f4;--rx-purple-9:#8e4ec6;--rx-purple-11:#8145b5;--rx-pink-3:#fee9f5;--rx-pink-6:#efbfdd;--rx-pink-9:#d6409f;--rx-pink-11:#c2298a;--rx-violet-3:#f4f0fe;--rx-violet-6:#d4cafe;--rx-violet-9:#6e56cf;--rx-violet-11:#6550b9}
-@media (prefers-color-scheme:dark){html:not([data-theme="light"]){--rx-gray-1:#111111;--rx-gray-2:#191919;--rx-gray-3:#222222;--rx-gray-4:#2a2a2a;--rx-gray-5:#313131;--rx-gray-6:#3a3a3a;--rx-gray-7:#484848;--rx-gray-8:#606060;--rx-gray-9:#6e6e6e;--rx-gray-10:#7b7b7b;--rx-gray-11:#b4b4b4;--rx-gray-12:#eeeeee;--rx-blue-3:#0d2847;--rx-blue-6:#104d87;--rx-blue-9:#0090ff;--rx-blue-11:#70b8ff;--rx-green-3:#132d21;--rx-green-6:#20573e;--rx-green-9:#30a46c;--rx-green-11:#3dd68c;--rx-red-3:#3b1219;--rx-red-6:#72232d;--rx-red-9:#e5484d;--rx-red-11:#ff9592;--rx-orange-3:#331e0b;--rx-orange-6:#66350c;--rx-orange-9:#f76b15;--rx-orange-11:#ffa057;--rx-amber-3:#302008;--rx-amber-6:#5c3d05;--rx-amber-9:#ffc53d;--rx-amber-11:#ffca16;--rx-yellow-11:#f5e147;--rx-teal-3:#0d2d2a;--rx-teal-6:#145750;--rx-teal-9:#12a594;--rx-teal-11:#0bd8b6;--rx-purple-3:#301c3b;--rx-purple-6:#54346b;--rx-purple-9:#8e4ec6;--rx-purple-11:#d19dff;--rx-pink-3:#37172f;--rx-pink-6:#692955;--rx-pink-9:#d6409f;--rx-pink-11:#ff8dcc;--rx-violet-3:#291f43;--rx-violet-6:#473876;--rx-violet-9:#6e56cf;--rx-violet-11:#baa7ff}}
-html[data-theme="dark"],html.dark{--rx-gray-1:#111111;--rx-gray-2:#191919;--rx-gray-3:#222222;--rx-gray-4:#2a2a2a;--rx-gray-5:#313131;--rx-gray-6:#3a3a3a;--rx-gray-7:#484848;--rx-gray-8:#606060;--rx-gray-9:#6e6e6e;--rx-gray-10:#7b7b7b;--rx-gray-11:#b4b4b4;--rx-gray-12:#eeeeee;--rx-blue-3:#0d2847;--rx-blue-6:#104d87;--rx-blue-9:#0090ff;--rx-blue-11:#70b8ff;--rx-green-3:#132d21;--rx-green-6:#20573e;--rx-green-9:#30a46c;--rx-green-11:#3dd68c;--rx-red-3:#3b1219;--rx-red-6:#72232d;--rx-red-9:#e5484d;--rx-red-11:#ff9592;--rx-orange-3:#331e0b;--rx-orange-6:#66350c;--rx-orange-9:#f76b15;--rx-orange-11:#ffa057;--rx-amber-3:#302008;--rx-amber-6:#5c3d05;--rx-amber-9:#ffc53d;--rx-amber-11:#ffca16;--rx-yellow-11:#f5e147;--rx-teal-3:#0d2d2a;--rx-teal-6:#145750;--rx-teal-9:#12a594;--rx-teal-11:#0bd8b6;--rx-purple-3:#301c3b;--rx-purple-6:#54346b;--rx-purple-9:#8e4ec6;--rx-purple-11:#d19dff;--rx-pink-3:#37172f;--rx-pink-6:#692955;--rx-pink-9:#d6409f;--rx-pink-11:#ff8dcc;--rx-violet-3:#291f43;--rx-violet-6:#473876;--rx-violet-9:#6e56cf;--rx-violet-11:#baa7ff}
+:root{--rx-gray-1:#fcfcfc;--rx-gray-2:#f9f9f9;--rx-gray-3:#f0f0f0;--rx-gray-4:#e8e8e8;--rx-gray-5:#e0e0e0;--rx-gray-6:#d9d9d9;--rx-gray-7:#cecece;--rx-gray-8:#bbbbbb;--rx-gray-9:#8d8d8d;--rx-gray-10:#838383;--rx-gray-11:#646464;--rx-gray-12:#202020;--rx-blue-3:#e6f4fe;--rx-blue-6:#acd8fc;--rx-blue-9:#0090ff;--rx-blue-11:#0d74ce;--rx-green-3:#e6f6eb;--rx-green-6:#adddc0;--rx-green-9:#30a46c;--rx-green-11:#218358;--rx-red-3:#feebec;--rx-red-6:#fdbdbe;--rx-red-9:#e5484d;--rx-red-11:#ce2c31;--rx-teal-3:#e0f8f3;--rx-teal-6:#a1ded2;--rx-teal-9:#12a594;--rx-teal-11:#008573;--rx-purple-3:#f7edfe;--rx-purple-6:#e0c4f4;--rx-purple-9:#8e4ec6;--rx-purple-11:#8145b5;--rx-pink-3:#fee9f5;--rx-pink-6:#efbfdd;--rx-pink-9:#d6409f;--rx-pink-11:#c2298a;--rx-violet-3:#f4f0fe;--rx-violet-6:#d4cafe;--rx-violet-9:#6e56cf;--rx-violet-11:#6550b9}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]){--rx-gray-1:#111111;--rx-gray-2:#191919;--rx-gray-3:#222222;--rx-gray-4:#2a2a2a;--rx-gray-5:#313131;--rx-gray-6:#3a3a3a;--rx-gray-7:#484848;--rx-gray-8:#606060;--rx-gray-9:#6e6e6e;--rx-gray-10:#7b7b7b;--rx-gray-11:#b4b4b4;--rx-gray-12:#eeeeee;--rx-blue-3:#0d2847;--rx-blue-6:#104d87;--rx-blue-9:#0090ff;--rx-blue-11:#70b8ff;--rx-green-3:#132d21;--rx-green-6:#20573e;--rx-green-9:#30a46c;--rx-green-11:#3dd68c;--rx-red-3:#3b1219;--rx-red-6:#72232d;--rx-red-9:#e5484d;--rx-red-11:#ff9592;--rx-teal-3:#0d2d2a;--rx-teal-6:#145750;--rx-teal-9:#12a594;--rx-teal-11:#0bd8b6;--rx-purple-3:#301c3b;--rx-purple-6:#54346b;--rx-purple-9:#8e4ec6;--rx-purple-11:#d19dff;--rx-pink-3:#37172f;--rx-pink-6:#692955;--rx-pink-9:#d6409f;--rx-pink-11:#ff8dcc;--rx-violet-3:#291f43;--rx-violet-6:#473876;--rx-violet-9:#6e56cf;--rx-violet-11:#baa7ff}}
+html[data-theme="dark"],html.dark{--rx-gray-1:#111111;--rx-gray-2:#191919;--rx-gray-3:#222222;--rx-gray-4:#2a2a2a;--rx-gray-5:#313131;--rx-gray-6:#3a3a3a;--rx-gray-7:#484848;--rx-gray-8:#606060;--rx-gray-9:#6e6e6e;--rx-gray-10:#7b7b7b;--rx-gray-11:#b4b4b4;--rx-gray-12:#eeeeee;--rx-blue-3:#0d2847;--rx-blue-6:#104d87;--rx-blue-9:#0090ff;--rx-blue-11:#70b8ff;--rx-green-3:#132d21;--rx-green-6:#20573e;--rx-green-9:#30a46c;--rx-green-11:#3dd68c;--rx-red-3:#3b1219;--rx-red-6:#72232d;--rx-red-9:#e5484d;--rx-red-11:#ff9592;--rx-teal-3:#0d2d2a;--rx-teal-6:#145750;--rx-teal-9:#12a594;--rx-teal-11:#0bd8b6;--rx-purple-3:#301c3b;--rx-purple-6:#54346b;--rx-purple-9:#8e4ec6;--rx-purple-11:#d19dff;--rx-pink-3:#37172f;--rx-pink-6:#692955;--rx-pink-9:#d6409f;--rx-pink-11:#ff8dcc;--rx-violet-3:#291f43;--rx-violet-6:#473876;--rx-violet-9:#6e56cf;--rx-violet-11:#baa7ff}
 .mp4-frame,.mp4-index,.mp4-tabpane,.mp4-ask,.mp4-toolline,.mp4-inbox,.mp4-trig,.mp4-posted,.mp4-ball-wrap,.mp4-sugs,.mp4-dock-asks,.mp4-dock-notes,.mp4-filepane,.mp4-crumb,.mp4-studio-veil{--mp4-fg:var(--rx-gray-12);--mp4-fg2:var(--rx-gray-11);--mp4-fg3:var(--rx-gray-11);--mp4-hair:var(--mp4-t-line);--mp4-hair2:var(--mp4-t-border);--mp4-bg:var(--dsw-alias-bg-base,#FFFFFF);--mp4-fill:var(--dsw-alias-bg-secondary,var(--rx-gray-2));--mp4-hover:var(--mp4-t-hover);--mp4-on:var(--dsw-alias-interactive-bg-active,rgba(38,49,72,.1));font-family:var(--dsw-font-family,-apple-system,"PingFang SC",sans-serif);color:var(--mp4-fg)}
 .mp4-frame{display:flex;flex-direction:row;width:100%;height:100%;min-height:0;background:var(--mp4-bg)}
 .mp4-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;min-height:0}
@@ -5560,9 +5616,9 @@ html[data-theme="dark"],html.dark{--rx-gray-1:#111111;--rx-gray-2:#191919;--rx-g
 .mp4-crumb-who{flex:none;box-sizing:border-box;max-width:120px;height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px;border-radius:8px;line-height:24px;color:var(--mp4-fg2);background:var(--rx-gray-3)}
 /* state: one semantic colour channel */
 .mp4-pill{display:inline-flex;align-items:center;font-size:14px;line-height:24px;font-weight:500;padding:0 8px;border-radius:var(--mp4-r-ctl);white-space:nowrap}
-.mp4-wait{color:var(--rx-yellow-11);background:var(--rx-amber-3)}.mp4-run{color:var(--rx-blue-11);background:var(--rx-blue-3)}.mp4-done{color:var(--rx-green-11);background:var(--rx-green-3)}.mp4-fail{color:var(--rx-red-11);background:var(--rx-red-3)}.mp4-idle{color:var(--rx-gray-11);background:var(--rx-gray-3)}
+.mp4-wait{color:var(--mp4-attn);background:var(--rx-gray-3)}.mp4-run{color:var(--rx-blue-11);background:var(--rx-blue-3)}.mp4-done{color:var(--rx-green-11);background:var(--rx-green-3)}.mp4-fail{color:var(--rx-red-11);background:var(--rx-red-3)}.mp4-idle{color:var(--rx-gray-11);background:var(--rx-gray-3)}
 .mp4-dot{display:inline-block;flex:none;width:6px;height:6px;border-radius:4px;background:var(--rx-gray-8)}
-.mp4-dot-wait{background:var(--rx-amber-9)}.mp4-dot-run{background:var(--rx-blue-9)}.mp4-dot-done{background:var(--rx-green-9)}.mp4-dot-fail{background:var(--rx-red-9)}.mp4-dot-idle{background:var(--rx-gray-8)}
+.mp4-dot-wait{background:var(--mp4-attn-dot)}.mp4-dot-run{background:var(--rx-blue-9)}.mp4-dot-done{background:var(--rx-green-9)}.mp4-dot-fail{background:var(--rx-red-9)}.mp4-dot-idle{background:var(--rx-gray-8)}
 /* right panel */
 .mp4-panel{flex:none;width:420px;max-width:46%;border-left:.5px solid var(--mp4-hair);display:flex;flex-direction:column;min-height:0;background:var(--mp4-bg)}
 .mp4-panel-wide{width:640px;max-width:60%}
@@ -5706,7 +5762,7 @@ button.mp4-dock-note-text{all:unset;box-sizing:border-box;cursor:pointer;min-wid
 .mp4-scene-sleeping .mp4-scene-a,.mp4-scene-sleeping .mp4-scene-b{animation-duration:2.4s}
 @media (prefers-reduced-motion:reduce){.mp4-scene .mp4-scene-a{animation:none}.mp4-scene .mp4-scene-b{animation:none;visibility:hidden}}
 .mp4-kanban-name{cursor:default;display:inline-flex;align-items:center;gap:8px;flex:none!important}.mp4-wrow-state.mp4-krow-lane{color:var(--mp4-fg3)}.mp4-kanban-head-acts{margin-left:auto;display:inline-flex;gap:12px}.mp4-krow{cursor:default}.mp4-krow-acts{margin-left:auto;flex:none;display:inline-flex;gap:12px;font-size:14px;color:var(--mp4-fg3)}.mp4-krow-done .mp4-wrow-top b{color:var(--mp4-fg3);font-weight:400}
-.mp4-skill-diff{display:flex;flex-direction:column;gap:8px;padding:12px 0 12px 60px}.mp4-skills .mp4-skill-diff{padding-left:0}.mp4-skill-why{margin:0;font-size:14px;line-height:24px;color:var(--mp4-fg)}.mp4-skill-lines{display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:24px;background:var(--mp4-fill);border-radius:8px;padding:8px 12px}.mp4-skill-gone{color:var(--rx-red-11);text-decoration:line-through;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}.mp4-skill-came{color:var(--rx-green-11)}.mp4-skill-kept{color:var(--mp4-fg3);font-size:14px}.mp4-skill-k{margin:0;font-size:14px;line-height:24px;color:var(--mp4-fg3)}.mp4-skill-ref{margin:0;font-size:14px;line-height:24px;color:var(--mp4-fg2)}.mp4-setup.mp4-skills{display:flex;flex-direction:column;align-items:stretch;gap:0}.mp4-skill-head,.mp4-skill-row,.mp4-skill-open{width:100%;box-sizing:border-box}.mp4-skill-head,.mp4-skill-row{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 96px;gap:8px;align-items:center;font-size:14px;line-height:24px}.mp4-skill-head{font-size:14px;color:var(--mp4-fg3);padding:0 0 8px}.mp4-skill-row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 96px;gap:8px;padding:8px 0;border-top:.5px solid var(--mp4-hair);cursor:pointer;color:var(--mp4-fg)}.mp4-skill-flag{color:var(--rx-yellow-11);font-weight:500}.mp4-skill-open{display:flex;flex-direction:column;gap:8px;padding:4px 0 12px}.mp4-skill-now{margin:0;font-size:14px;line-height:24px;color:var(--mp4-fg);white-space:pre-wrap}.mp4-skill-ver{display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:24px;color:var(--mp4-fg2);padding:4px 0}
+.mp4-skill-diff{display:flex;flex-direction:column;gap:8px;padding:12px 0 12px 60px}.mp4-skills .mp4-skill-diff{padding-left:0}.mp4-skill-why{margin:0;font-size:14px;line-height:24px;color:var(--mp4-fg)}.mp4-skill-lines{display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:24px;background:var(--mp4-fill);border-radius:8px;padding:8px 12px}.mp4-skill-gone{color:var(--rx-red-11);text-decoration:line-through;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}.mp4-skill-came{color:var(--rx-green-11)}.mp4-skill-kept{color:var(--mp4-fg3);font-size:14px}.mp4-skill-k{margin:0;font-size:14px;line-height:24px;color:var(--mp4-fg3)}.mp4-skill-ref{margin:0;font-size:14px;line-height:24px;color:var(--mp4-fg2)}.mp4-setup.mp4-skills{display:flex;flex-direction:column;align-items:stretch;gap:0}.mp4-skill-head,.mp4-skill-row,.mp4-skill-open{width:100%;box-sizing:border-box}.mp4-skill-head,.mp4-skill-row{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 96px;gap:8px;align-items:center;font-size:14px;line-height:24px}.mp4-skill-head{font-size:14px;color:var(--mp4-fg3);padding:0 0 8px}.mp4-skill-row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 96px;gap:8px;padding:8px 0;border-top:.5px solid var(--mp4-hair);cursor:pointer;color:var(--mp4-fg)}.mp4-skill-flag{color:var(--mp4-attn);font-weight:500}.mp4-skill-open{display:flex;flex-direction:column;gap:8px;padding:4px 0 12px}.mp4-skill-now{margin:0;font-size:14px;line-height:24px;color:var(--mp4-fg);white-space:pre-wrap}.mp4-skill-ver{display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:24px;color:var(--mp4-fg2);padding:4px 0}
 .mp4-banner{display:flex;align-items:center;gap:12px;padding:12px;border:.5px solid var(--mp4-hair2);border-radius:8px;background:var(--mp4-fill)}.mp4-banner-icon{flex:none;display:inline-flex;width:20px;height:20px}
 .mp4-banner-line{margin:0;display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;line-height:24px;color:var(--mp4-fg)}.mp4-banner-line>svg{flex:none}.mp4-banner-line>.mp4-muted{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mp4-banner-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.mp4-banner-text b{font-size:14px;line-height:24px;font-weight:500;color:var(--mp4-fg)}.mp4-banner-text span{font-size:14px;line-height:24px;color:var(--mp4-fg3);overflow-wrap:anywhere}
@@ -5761,13 +5817,14 @@ button.mp4-dock-note-text{all:unset;box-sizing:border-box;cursor:pointer;min-wid
 .mp4-entry-dot{display:inline-grid;place-items:center;flex:none}
 .mp4-head-avatar{display:inline-flex;align-items:center;margin-right:8px}.mp4-portrait{display:block;flex:none}
 .mp4-tmark{display:block;flex:none;color:var(--dsw-alias-label-primary,#0f1115)}.mp4-tmark-ring{stroke:var(--dsw-alias-border-l3,rgba(0,0,0,.12))}.mp4-tmark-dot{fill:currentColor}
-.mp4-tmark-idle .mp4-tmark-dot{fill:var(--dsw-alias-label-caption,#adb2b8)}.mp4-tmark-done .mp4-tmark-dot{fill:var(--dsw-alias-state-success-primary,#22c55e)}.mp4-tmark-waiting .mp4-tmark-dot{fill:var(--dsw-alias-state-warn-primary,#f59e0b)}.mp4-tmark-error .mp4-tmark-dot{fill:var(--dsw-alias-state-error-primary,#ec1313)}
+.mp4-tmark-idle .mp4-tmark-dot{fill:var(--dsw-alias-label-caption,#adb2b8)}.mp4-tmark-done .mp4-tmark-dot{fill:var(--dsw-alias-state-success-primary,#22c55e)}.mp4-tmark-waiting .mp4-tmark-dot{fill:var(--dsw-alias-state-business-primary,#4176e6)}.mp4-tmark-error .mp4-tmark-dot{fill:var(--dsw-alias-state-error-primary,#ec1313)}
 .mp4-tmark-arc{stroke:var(--dsw-alias-state-business-primary,#4176e6);transform-origin:10px 10px;animation:mp4-tmark-spin 1.2s linear infinite}.mp4-tmark-waiting .mp4-tmark-dot{animation:mp4-tmark-pulse 1.6s ease-in-out infinite}
 @keyframes mp4-tmark-spin{to{transform:rotate(360deg)}}@keyframes mp4-tmark-pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.mp4-tmark-arc,.mp4-tmark-waiting .mp4-tmark-dot{animation:none}}
 /* A task link opens the task here, not a web page: no globe in front of it. */
 a[href^="https://task.local/"]>svg:first-child{display:none}
 /* DESIGN.md: one set of tokens and components for 待你决定, 时间线 and 项目与任务 (direction 2: white, hairline cards). Lines and hover are mixed from the text colour, so dark mode follows by itself. */
+:root{--mp4-attn:var(--dsw-alias-label-primary,var(--rx-gray-12));--mp4-attn-dot:var(--dsw-alias-state-business-primary,#4176e6)}
 :root{--mp4-t-line:color-mix(in srgb,var(--rx-gray-12) 8%,transparent);--mp4-t-border:color-mix(in srgb,var(--rx-gray-12) 14%,transparent);--mp4-t-hover:color-mix(in srgb,var(--rx-gray-12) 4%,transparent);--mp4-r-card:12px;--mp4-r-ctl:8px;--mp4-r-mark:4px}
 .mp4-bd{display:flex;flex-direction:column;gap:24px;padding:4px 0 24px;color:var(--mp4-fg)}
 .mp4-bd-sec{display:flex;flex-direction:column;gap:12px}
@@ -5786,6 +5843,15 @@ a[href^="https://task.local/"]>svg:first-child{display:none}
 .mp4-bd-msg-b{flex:1;min-width:0;display:flex;flex-direction:column}.mp4-bd-msg-b>b{font-size:14px;line-height:24px;font-weight:500}.mp4-bd-msg-b>span{font-size:14px;line-height:24px;color:var(--mp4-fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mp4-bd-msg:hover>time{visibility:hidden}.mp4-bd-msg>.mp4-kb-x{opacity:0}.mp4-bd-msg:hover>.mp4-kb-x,.mp4-bd-msg>.mp4-kb-x:focus-visible{opacity:1}
 .mp4-bd-msg>.mp4-kb-x{top:12px;right:12px;background:var(--mp4-bg)}
+/* 2026-12-14 助理的信箱 in DSH's own look: a plain list on the panel, quiet section labels, hairlines between rows, unread as a blue dot and a stronger title */
+.mp4-bd{gap:16px;--mp4-fg:var(--dsw-alias-label-primary,var(--rx-gray-12));--mp4-fg2:var(--dsw-alias-label-secondary,var(--rx-gray-11));--mp4-t-hover:var(--dsw-alias-interactive-bg-hover,rgba(38,49,72,.06));--mp4-t-line:var(--dsw-alias-border-l1,rgba(0,0,0,.04))}
+.mp4-bd-sec{gap:4px}.mp4-bd-head{padding:0 8px}.mp4-bd-head>b{font-size:14px;font-weight:500;color:var(--dsw-alias-label-tertiary,var(--rx-gray-10))}.mp4-bd-count{color:var(--dsw-alias-label-tertiary,var(--rx-gray-10))}
+.mp4-bd-proj,.mp4-bd-card{border:0;border-radius:0;padding:0}.mp4-bd-proj{padding:8px 0}.mp4-bd-proj+.mp4-bd-proj{border-top:1px solid var(--mp4-t-line)}
+.mp4-bd-proj-h{padding:0 8px}.mp4-bd-story{margin:0 8px 4px 32px;color:var(--mp4-fg2)}.mp4-bd-rows{margin:0;padding:0;border-top:0}.mp4-bd-row{padding:0 8px 0 32px;min-height:32px}.mp4-bd-more{padding:4px 8px 4px 32px;min-height:32px}
+.mp4-bd-msg{padding:8px 8px 8px 24px}.mp4-bd-msg+.mp4-bd-msg::before{left:24px;right:8px;border-top:1px solid var(--mp4-t-line)}
+.mp4-bd-msg-b>b{font-weight:400;color:var(--mp4-fg2)}.mp4-bd-unread .mp4-bd-msg-b>b{font-weight:600;color:var(--mp4-fg)}
+.mp4-bd-unread::after{content:"";position:absolute;left:8px;top:16px;width:8px;height:8px;border-radius:999px;background:var(--dsw-alias-state-business-primary,#4176e6)}
+.mp4-bd-msg-ic{color:var(--dsw-alias-label-tertiary,var(--rx-gray-10))}.mp4-bd-msg>.mp4-kb-x{top:8px;right:8px}
 .mp4-tabpane.mp4-core{padding:16px 16px 24px;gap:16px;font-size:14px;line-height:24px;background:var(--mp4-bg)}.mp4-panel-body.mp4-core{gap:16px;font-size:14px;line-height:24px}
 .mp4-core .mp4-sec{gap:0}.mp4-core .mp4-sec>.mp4-k{margin:0 0 12px;padding:0 4px;font-size:16px;line-height:24px;font-weight:600;color:var(--mp4-fg)}
 .mp4-core .mp4-judge{font-size:14px;line-height:24px;padding:0 4px}
@@ -5850,7 +5916,7 @@ html[data-mira-ball] .mp4-panel-body{margin-bottom:var(--mira-pet-room,112px);-w
 .mp4-swatch{all:unset;cursor:pointer;width:20px;height:20px;border-radius:999px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2)}.mp4-swatch-on{box-shadow:0 0 0 2px var(--rx-gray-1,#fff),0 0 0 3px var(--rx-gray-9)}
 .mp4-tpls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.mp4-tpl{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:8px;border:.5px solid var(--mp4-hair);font-size:14px;line-height:24px}.mp4-tpl:hover{background:var(--mp4-hover)}.mp4-tpl-on{border-color:var(--rx-gray-12);background:var(--rx-gray-3)}
 .mp4-studio-gen{display:flex;gap:8px}.mp4-studio-gen input,.mp4-studio-input{flex:1;min-width:0;font:inherit;padding:4px 8px;border-radius:8px;border:.5px solid var(--mp4-hair2);background:var(--rx-gray-1,#fff);color:var(--mp4-fg)}
-.mp4-key{all:unset;cursor:pointer;padding:4px 12px;border-radius:8px;border:.5px solid var(--mp4-hair2);font-family:"SF Mono",Menlo,monospace;font-size:14px;line-height:24px}.mp4-key-on{border-color:var(--rx-amber-9);color:var(--rx-yellow-11)}
+.mp4-key{all:unset;cursor:pointer;padding:4px 12px;border-radius:8px;border:.5px solid var(--mp4-hair2);font-family:"SF Mono",Menlo,monospace;font-size:14px;line-height:24px}.mp4-key-on{border-color:var(--mp4-attn-dot);color:var(--mp4-attn)}
 .mp4-studio-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}.mp4-studio-acts{display:flex;gap:8px}
 .mp4-sug-strong{background:var(--rx-gray-12);color:var(--rx-gray-1);border-color:var(--rx-gray-12)}.mp4-sug-strong:hover{background:var(--rx-gray-11)}
 .mp4-portrait{display:block}
@@ -5860,7 +5926,7 @@ html[data-mira-ball] .mp4-panel-body{margin-bottom:var(--mira-pet-room,112px);-w
 .mp4-prow{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;align-items:start;padding:12px 8px;border-bottom:.5px solid var(--mp4-hair)}.mp4-prow:hover{background:var(--mp4-hover)}.mp4-prow .mp4-pmark{margin-top:4px}
 .mp4-prow-main{display:flex;flex-direction:column;gap:4px;min-width:0}.mp4-prow-name{font-size:14px;line-height:24px;font-weight:500;color:var(--mp4-fg)}
 .mp4-prow-desc{font-size:14px;line-height:24px;color:var(--mp4-fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mp4-prow-meta{display:flex;align-items:center;gap:12px;font-size:14px;line-height:24px;color:var(--mp4-fg3);white-space:nowrap}.mp4-prow-meta>span{display:inline-flex;align-items:center;gap:4px}.mp4-prow-wait{color:var(--rx-yellow-11)}
+.mp4-prow-meta{display:flex;align-items:center;gap:12px;font-size:14px;line-height:24px;color:var(--mp4-fg3);white-space:nowrap}.mp4-prow-meta>span{display:inline-flex;align-items:center;gap:4px}.mp4-prow-wait{color:var(--mp4-attn)}
 .mp4-time{font-variant-numeric:tabular-nums;font-size:14px;line-height:24px}
 .mp4-check-mark{display:inline-flex;align-items:center;justify-content:center;height:20px}.mp4-check-todo{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--mp4-fg3)}
 .mp4-setlist{display:flex;flex-direction:column;border:.5px solid var(--mp4-hair2);border-radius:8px;overflow:hidden}.mp4-setlist>*+*{border-top:.5px solid var(--mp4-hair)}.mp4-setlist,.mp4-setlist>*,.mp4-setlist>.mp4-setrow{flex-shrink:0}.mp4-setlist>:not(.mp4-setrow){padding:12px}
@@ -5874,7 +5940,7 @@ html[data-mira-ball] .mp4-panel-body{margin-bottom:var(--mira-pet-room,112px);-w
 .mp4-fold>summary{list-style:none;display:flex;align-items:center;gap:4px;font-weight:500}.mp4-fold>summary::-webkit-details-marker{display:none}
 .mp4-fold>summary::before{content:"";flex:none;width:12px;height:12px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center/12px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center/12px no-repeat;transition:transform 250ms ease-out}.mp4-fold[open]>summary::before{transform:rotate(90deg)}
 .mp4-agent-select,.mp4-studio-gen input,.mp4-studio-input,.mp4-btn,.mp4-key{border-color:var(--rx-gray-7)}
-.mp4-wrow-state{flex:none;font-weight:500;color:var(--rx-yellow-11);margin-right:8px}.mp4-wrow-state-failed{color:var(--rx-red-11)}
+.mp4-wrow-state{flex:none;font-weight:500;color:var(--mp4-attn);margin-right:8px}.mp4-wrow-state-failed{color:var(--rx-red-11)}
 .mp4-wgroup-n{margin-left:auto}.mp4-wgroup-head .mp4-wgroup-name{font-weight:500}
 .mp4-plist{border-top:none}
 .mp4-tree-row .mp4-more{opacity:0;transition:opacity 250ms ease-out}.mp4-tree-row:hover .mp4-more,.mp4-tree-row:focus-within .mp4-more,.mp4-more:has([aria-expanded=true]){opacity:1}
@@ -5888,7 +5954,7 @@ html[data-mira-ball] .mp4-panel-body{margin-bottom:var(--mira-pet-room,112px);-w
 .mp4-index-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:8px}
 .mp4-index-head h1{margin:0;font-size:16px;line-height:24px}.mp4-index-head p{margin:4px 0 0;color:var(--mp4-fg3);font-size:14px;line-height:24px}
 .mp4-tile{flex:none;width:34px;height:34px;border-radius:8px;background:var(--mp4-fill);display:inline-flex;align-items:center;justify-content:center;color:var(--mp4-fg2)}
-.mp4-count{font-size:14px;line-height:24px;color:var(--mp4-fg3)}.mp4-count-wait{color:var(--rx-yellow-11);font-weight:500}
+.mp4-count{font-size:14px;line-height:24px;color:var(--mp4-fg3)}.mp4-count-wait{color:var(--mp4-attn);font-weight:500}
 /* inside a task's DSH Session */
 .mp4-tabpane{padding:16px 16px 24px;display:flex;flex-direction:column;gap:16px;font-size:14px;line-height:24px;height:100%;overflow:auto;box-sizing:border-box}
 .mp4-tab-title{margin:0;font-size:16px;line-height:24px;font-weight:600}
@@ -5899,7 +5965,7 @@ html[data-mira-ball] .mp4-panel-body{margin-bottom:var(--mira-pet-room,112px);-w
 .mp4-ask{border:.5px solid var(--mp4-hair2);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px;max-width:560px;font-size:14px;background:var(--mp4-bg);line-height:24px}
 .mp4-ask-done{border-color:var(--mp4-hair);font-size:14px;color:var(--mp4-fg2);display:block;line-height:24px}
 .mp4-dock-asks{display:flex;flex-direction:column;gap:8px;padding:12px max(var(--dsh-composer-side-clearance,16px),calc((100% - var(--dsh-composer-card-max-width,712px))/2)) 8px;background:linear-gradient(to bottom,transparent,var(--mp4-bg) 12px)}.mp4-dock-asks .mp4-ask{max-width:none;box-shadow:none}
-.mp4-ask-k{font-size:14px;font-weight:500;color:var(--rx-yellow-11);line-height:24px}.mp4-ask-q{font-weight:500}
+.mp4-ask-k{font-size:14px;font-weight:500;color:var(--mp4-attn);line-height:24px}.mp4-ask-q{font-weight:500}
 .mp4-opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:flex-start;padding:8px 12px;border:.5px solid var(--mp4-hair);border-radius:8px;font-size:14px;line-height:24px}.mp4-opt:hover{background:var(--mp4-hover)}.mp4-opt:disabled{opacity:.6;cursor:default}
 .mp4-opt-mark{flex:none;width:12px;height:12px;margin-top:4px;border:1.5px solid var(--mp4-fg3);border-radius:50%}
 /* left column additions */
@@ -5993,10 +6059,15 @@ div:has(> [data-slot="sidebar.right.tab.guide.entry"] [data-mira-guide-skip]){di
 .mp4-tgroups{display:flex;flex-direction:column;gap:16px}.mp4-tgroups .mp4-sec{gap:0}.mp4-tgroups .mp4-sec>.mp4-k{margin:0 0 4px;padding:0 8px;font-size:14px;line-height:24px;font-weight:500;color:var(--rx-gray-11)}
 /* 2026-12-11 Claude Projects' structure in DSH's own look: DSH's label, border, hover and state tokens (they follow its light and dark themes), DSH's radii, no colour of our own */
 .mp4-tabpane .mp4-tgroups{--mp4-fg:var(--dsw-alias-label-primary,var(--rx-gray-12));--mp4-fg2:var(--dsw-alias-label-secondary,var(--rx-gray-11));--mp4-fg3:var(--dsw-alias-label-tertiary,var(--rx-gray-10));--mp4-hover:var(--dsw-alias-interactive-bg-hover,var(--mp4-t-hover));--mp4-on:var(--dsw-alias-interactive-bg-active,rgba(38,49,72,.1));--mp4-hair:var(--dsw-alias-border-l1,var(--mp4-t-line));--mp4-hair2:var(--dsw-alias-border-l2,var(--mp4-t-border))}
-.mp4-recent{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 8px}
+.mp4-tsearch{display:flex;align-items:center;gap:8px;padding:4px 12px;border-radius:var(--dsw-radius-sm,8px);background:var(--mp4-hover);color:var(--mp4-fg3)}.mp4-tsearch:focus-within{box-shadow:0 0 0 1px var(--dsw-alias-state-business-primary,#4176e6)}.mp4-tsearch input{all:unset;flex:1;min-width:0;font-size:14px;line-height:24px;color:var(--mp4-fg)}.mp4-tsearch input::placeholder{color:var(--mp4-fg3)}
+.mp4-tsearch-none{margin:0;padding:8px;font-size:14px;line-height:24px;color:var(--mp4-fg3)}
+.mp4-outs{display:flex;flex-direction:column;gap:4px}
+.mp4-recent{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding:0 0 4px}.mp4-recent>.mp4-fcard{flex:none;width:160px}
 .mp4-fcard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;min-width:0;overflow:hidden;border-radius:var(--dsw-radius-md,12px);border:1px solid var(--mp4-hair2);background:var(--dsw-alias-bg-layer-1,var(--mp4-bg))}.mp4-fcard:hover{background:var(--mp4-hover)}.mp4-fcard:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#4176e6);outline-offset:2px}
 .mp4-fcard-foot{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 12px 8px}.mp4-fcard-name{flex:1;font-size:14px;line-height:24px;color:var(--mp4-fg);min-width:0}.mp4-fcard-time{flex:none;font-size:14px;line-height:24px;color:var(--mp4-fg3)}
-.mp4-fcard>.mp4-thumb{height:80px;margin:8px 8px 0;border-radius:var(--dsw-radius-sm,8px) var(--dsw-radius-sm,8px) 0 0;border-bottom:0}
+.mp4-fcard-pic{position:relative;display:block;margin:8px 8px 0}.mp4-fcard-pic>.mp4-thumb{height:80px;border-radius:var(--dsw-radius-sm,8px) var(--dsw-radius-sm,8px) 0 0;border-bottom:0}
+.mp4-new{position:absolute;left:4px;top:4px;padding:0 4px;border-radius:var(--dsw-radius-xs,4px);background:var(--dsw-alias-state-business-primary,#4176e6);color:#fff;font-size:14px;line-height:24px;transform:scale(.75);transform-origin:0 0;pointer-events:none}
+.mp4-thumb-none{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 8px;color:var(--mp4-fg3);font-size:14px;line-height:24px}.mp4-thumb-none>.mp4-ell{max-width:100%}
 .mp4-fcard-all{align-items:center;justify-content:center;min-height:120px;font-size:14px;line-height:24px;color:var(--mp4-fg2)}
 .mp4-thumb{position:relative;display:block;overflow:hidden;height:72px;border-radius:var(--dsw-radius-sm,8px);background:var(--mp4-hover);border:1px solid var(--mp4-hair)}.mp4-thumb img{display:block;width:100%;height:100%;object-fit:cover}
 .mp4-thumb-text{position:absolute;left:8px;top:4px;width:calc(200% - 32px);font-size:14px;line-height:24px;color:var(--mp4-fg2);white-space:pre-wrap;word-break:break-all;transform:scale(.5);transform-origin:0 0;pointer-events:none}
@@ -6006,9 +6077,11 @@ div:has(> [data-slot="sidebar.right.tab.guide.entry"] [data-mira-guide-skip]){di
 .mp4-trow{display:flex;flex-direction:column;border-radius:var(--dsw-radius-sm,8px)}.mp4-trow-on>.mp4-row{background:var(--mp4-on)}.mp4-trow .mp4-row-now{color:var(--mp4-fg3)}
 .mp4-row-head{display:flex;align-items:center;gap:8px;min-width:0}.mp4-row-head .mp4-row-title{flex:0 1 auto}
 .mp4-row-pc{position:relative;flex:none;display:inline-flex;color:var(--mp4-fg3)}.mp4-row-pc-dot{position:absolute;right:-4px;top:-4px;width:8px;height:8px;border-radius:999px;background:var(--dsw-alias-state-business-primary,#4176e6);box-shadow:0 0 0 2px var(--dsw-alias-bg-base,#fff)}
-.mp4-trow-out{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:block;margin:4px 8px 12px 36px;padding:0;align-self:flex-start;width:160px;border-radius:var(--dsw-radius-md,12px);border:1px solid var(--mp4-hair2);background:var(--dsw-alias-bg-layer-1,var(--mp4-bg))}.mp4-trow-out:hover{background:var(--mp4-hover)}.mp4-trow-out:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#4176e6)}
-.mp4-trow-out::before{content:"";position:absolute;left:-21px;top:-16px;width:16px;height:56px;border-left:1px solid var(--mp4-hair2);border-bottom:1px solid var(--mp4-hair2);border-bottom-left-radius:8px}
-.mp4-trow-out .mp4-thumb{height:100px;border:0;border-radius:var(--dsw-radius-md,12px);background:transparent}
+.mp4-trow-outs{position:relative;display:flex;gap:8px;margin:4px 8px 12px 36px}.mp4-trow-outs::before{content:"";position:absolute;left:-21px;top:-16px;width:16px;height:56px;border-left:1px solid var(--mp4-hair2);border-bottom:1px solid var(--mp4-hair2);border-bottom-left-radius:8px}
+.mp4-trow-out{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:block;flex:0 1 128px;min-width:64px;margin:0;padding:0;overflow:hidden;border-radius:var(--dsw-radius-md,12px);border:1px solid var(--mp4-hair2);background:var(--dsw-alias-bg-layer-1,var(--mp4-bg))}.mp4-trow-out:hover{background:var(--mp4-hover)}.mp4-trow-out:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#4176e6)}
+.mp4-trow-out .mp4-thumb{height:80px;border:0;border-radius:0;background:transparent}.mp4-trow-out .mp4-thumb-none{background:var(--mp4-hover)}
+.mp4-trow-out .mp4-thumb-none{align-items:flex-start;justify-content:space-between;padding:8px}.mp4-thumb-none>.mp4-ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp4-trow-out-more>.mp4-thumb{opacity:.35}.mp4-trow-out-more>.mp4-thumb>*{visibility:hidden}.mp4-trow-out-plus{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:24px;font-weight:500;color:var(--mp4-fg)}
 .mp4-task-manage{display:flex;flex-direction:column;gap:4px;padding:8px 0}.mp4-task-manage-acts{display:flex;gap:16px}.mp4-task-rename{display:flex;gap:8px;align-items:center}.mp4-task-rename .mp4-input{flex:1;min-width:0}
 .mp4-empty{display:flex;flex-direction:column;align-items:center;gap:4px;margin:48px auto 0;max-width:280px;text-align:center}.mp4-empty-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin-bottom:8px;border-radius:12px;background:var(--rx-gray-3);color:var(--rx-gray-11)}.mp4-empty-title{margin:0;font-size:16px;line-height:24px;font-weight:500;color:var(--mp4-fg)}.mp4-empty-body{margin:0;font-size:14px;line-height:24px;color:var(--rx-gray-11)}
 .mp-retention-dialog .mp-handoff-form>label{margin:0;padding:12px 16px;border:.5px solid var(--rx-gray-6);background:var(--rx-gray-1)}.mp-retention-dialog .mp-handoff-form>label+label{margin-top:-16px;border-top-width:0}.mp-retention-dialog .mp-handoff-form>label:first-of-type{border-radius:12px 12px 0 0}.mp-retention-dialog .mp-handoff-form>label:last-of-type{border-radius:0 0 12px 12px}.mp-retention-dialog .mp-handoff-form>label:first-of-type:last-of-type{border-radius:12px}
@@ -6168,7 +6241,7 @@ div:has(> [data-slot="sidebar.right.tab.guide.entry"] [data-mira-guide-skip]){di
 			// No floating pet (the owner, 2026-11-18 night: 「右下角的悬浮球这个功能就关掉」): the pixel figure is the assistant's
 			// avatar only. MiraBall stays in the code, unregistered.
 			// The assistant's avatar at the head of its own conversation.
-			ctx.effect(() => ctx.slots.inject("conversation.session.header.actions", () => ctx.slots.register({ name: "conversation.session.header.actions", id: "mira-avatar", order: 0, locale: NS, inject: (sessionId) => ({ sessionId }) }, MiraHeaderAvatar)), "mira-projects: assistant avatar in its conversation");
+			if (SHOW_AVATAR) ctx.effect(() => ctx.slots.inject("conversation.session.header.actions", () => ctx.slots.register({ name: "conversation.session.header.actions", id: "mira-avatar", order: 0, locale: NS, inject: (sessionId) => ({ sessionId }) }, MiraHeaderAvatar)), "mira-projects: assistant avatar in its conversation");
 			ctx.effect(() => ctx.slots.inject("shell.overlay", () => ctx.slots.register({ name: "shell.overlay", id: "mira-studio", order: 60 }, LookStudioHost)), "mira-projects: look studio");
 			// The summon key (⌥M unless the owner picked another or none): a capture listener, as DSH's shortcut service refuses some combinations.
 			ctx.effect(() => {
@@ -6240,7 +6313,7 @@ div:has(> [data-slot="sidebar.right.tab.guide.entry"] [data-mira-guide-skip]){di
 		exports.executionRows = executionRows;
 		exports.livePosts = livePosts; exports.turnPosts = turnPosts; exports.readView = readView; exports.rememberSnapshot = rememberSnapshot; exports.heldView = heldView; exports.taskGroups = taskGroups; exports.taskProgress = taskProgress; exports.taskStatusLine = taskStatusLine; exports.taskNow = taskNow;
 		exports.skillDiff = skillDiff; exports.kanbanLine = kanbanLine; exports.STATUS_LOOK = STATUS_LOOK; exports.bannerOf = bannerOf; exports.timelineRows = timelineRows; exports.deliveredFiles = deliveredFiles; exports.sizeLabel = sizeLabel;
-		exports.mentionCandidates = mentionCandidates; exports.deliveryOrder = deliveryOrder; exports.titledOnly = titledOnly; exports.mentionClipboard = mentionClipboard; exports.mentionText = mentionText; exports.mentionNames = mentionNames; exports.mentionRule = mentionRule; exports.iconSpec = iconSpec; exports.modelName = modelName; exports.executorOf = executorOf; exports.shownName = shownName; exports.isProjectExecutor = isProjectExecutor; exports.taskStatus = taskStatus; exports.projectLook = projectLook; exports.layoutTimeline = layoutTimeline; exports.readWake = readWake; exports.wakeMessages = wakeMessages; exports.typedInSession = typedInSession; exports.workspaceScene = workspaceScene; exports.inboxItems = inboxItems; exports.miraScene = miraScene; exports.sceneShift = sceneShift; exports.isTemplate = isTemplate; exports.lookCells = lookCells; exports.lookPortrait = lookPortrait; exports.shortAgo = shortAgo; exports.recentFiles = recentFiles; exports.taskOutput = taskOutput; exports.isIdle = isIdle; exports.TacitMark = TacitMark; exports.MARK_STATE = MARK_STATE; exports.bestTemplate = bestTemplate; exports.hotkeyFrom = hotkeyFrom; exports.hotkeyMatches = hotkeyMatches; exports.hotkeyLabel = hotkeyLabel; exports.LOOK_TEMPLATES = LOOK_TEMPLATES; exports.LINE_BODIES = LINE_BODIES; exports.LINE_ACCESSORIES = LINE_ACCESSORIES; exports.ICONS = ICONS; exports.PROJECT_TINTS = PROJECT_TINTS; exports.PROJECT_ICON_NAMES = PROJECT_ICON_NAMES; exports.PROJECT_ICON_SHAPES = PROJECT_ICON_SHAPES;
+		exports.mentionCandidates = mentionCandidates; exports.deliveryOrder = deliveryOrder; exports.titledOnly = titledOnly; exports.mentionClipboard = mentionClipboard; exports.mentionText = mentionText; exports.mentionNames = mentionNames; exports.mentionRule = mentionRule; exports.iconSpec = iconSpec; exports.modelName = modelName; exports.executorOf = executorOf; exports.shownName = shownName; exports.isProjectExecutor = isProjectExecutor; exports.taskStatus = taskStatus; exports.projectLook = projectLook; exports.layoutTimeline = layoutTimeline; exports.readWake = readWake; exports.wakeMessages = wakeMessages; exports.typedInSession = typedInSession; exports.workspaceScene = workspaceScene; exports.inboxItems = inboxItems; exports.miraScene = miraScene; exports.sceneShift = sceneShift; exports.isTemplate = isTemplate; exports.lookCells = lookCells; exports.lookPortrait = lookPortrait; exports.shortAgo = shortAgo; exports.recentFiles = recentFiles; exports.taskOutput = taskOutput; exports.isIdle = isIdle; exports.TacitMark = TacitMark; exports.MARK_STATE = MARK_STATE; exports.taskOutputs = taskOutputs; exports.matchTask = matchTask; exports.isNewFile = isNewFile; exports.hasPreview = hasPreview; exports.WARM_TINTS = WARM_TINTS; exports.SHOW_AVATAR = SHOW_AVATAR; exports.STATUS_LOOK_FOR_TEST = STATUS_LOOK; exports.bestTemplate = bestTemplate; exports.hotkeyFrom = hotkeyFrom; exports.hotkeyMatches = hotkeyMatches; exports.hotkeyLabel = hotkeyLabel; exports.LOOK_TEMPLATES = LOOK_TEMPLATES; exports.LINE_BODIES = LINE_BODIES; exports.LINE_ACCESSORIES = LINE_ACCESSORIES; exports.ICONS = ICONS; exports.PROJECT_TINTS = PROJECT_TINTS; exports.PROJECT_ICON_NAMES = PROJECT_ICON_NAMES; exports.PROJECT_ICON_SHAPES = PROJECT_ICON_SHAPES;
 		exports.createRevisionFeed = createRevisionFeed;
 		exports.pickAsk = pickAsk; exports.inboxProjects = inboxProjects; exports.inboxNotes = inboxNotes; exports.noteAsks = noteAsks; exports.suggestionsFor = suggestionsFor; exports.panelFits = panelFits;
 		return module.exports;

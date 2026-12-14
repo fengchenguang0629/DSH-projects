@@ -111,7 +111,7 @@ test('DESIGN.md direction 2 (owner 2026-11-19): the three core tabs share one sc
   assert.match(source, /\.mp4-core \.mp4-tl-list\{border:\.5px solid var\(--mp4-t-border\)/)
   assert.match(source, /const opt = \(on, label, look, onClick, key, big\) => h\("button", \{ key, type: "button", className: "mp4-pick"/)
   assert.match(source, /\.mp4-pick-on,\.mp4-pick-on:hover\{border-color:transparent;box-shadow:0 0 0 1\.5px var\(--mp4-fg\)\}/)
-  assert.doesNotMatch(source.slice(source.indexOf('function LookStudio('), source.indexOf('const titles = ["形象", "性格与呼出"];')), /mp4-chips" \}, Object\.keys\(LOOK_LABELS\.(shape|eyes|accessory)\)/, 'body, eyes and accessories are pictures, not text pills')
+  assert.doesNotMatch(source.slice(source.indexOf('function LookStudio('), source.indexOf('const titles = SHOW_AVATAR ? ["形象", "性格与呼出"] : [];')), /mp4-chips" \}, Object\.keys\(LOOK_LABELS\.(shape|eyes|accessory)\)/, 'body, eyes and accessories are pictures, not text pills')
 })
 
 test('DESIGN.md everywhere (owner 2026-11-20): every rule in the stylesheet uses type 14 or 16 on a 24 line, radius 12/8/4, spacing in steps of 4', () => {

@@ -16,5 +16,5 @@ test('an earlier turn tail that carries a task reply is never faded or collapsed
 test('the sidebar 最近 rows are one line, and an empty task list says how a task gets there', () => {
   assert.doesNotMatch(src, /mp-workspace-recent-meta/)
   assert.match(src, /function TasksEmpty\(\)/)
-  assert.match(src, /groups\.length \+ archived\.length === 0 \? h\(TasksEmpty\)/)
+  assert.match(src, /groups\.length \+ archived\.length === 0 \? \(q\.trim\(\) \? h\(\"p\", \{ className: \"mp4-tsearch-none\" \}, `没有找到「\$\{q\.trim\(\)\}」`\) : h\(TasksEmpty\)\)/, 'a search with no match says so; an empty project shows how a task gets there')
 })

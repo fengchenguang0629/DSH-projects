@@ -74,6 +74,55 @@ test("the owner can rename a task; an empty or overlong name is refused", t => {
 
 test("the new panel keeps to the design rules: fonts 14/16, no stacked suggestions", () => {
   assert.match(source, /\.mp4-sugs\.mp4-dock-sugs\{flex-wrap:nowrap;overflow-x:auto/)
-  assert.match(source, /h\(RecentFiles, \{ project, sessionId \}\)/)
+  assert.match(source, /h\(RecentFiles, \{ project, sessionId, folded, toggle, seen, markSeen \}\)/)
   assert.match(source, /`\$\{g\.label\} · \$\{g\.items\.length\}`/)
+})
+
+// 2026-12-14: no avatar, no orange, the inbox as a plain list, and the task panel's search, outputs strip and output cards.
+test("no avatar: the assistant is a line icon where a source needs a mark, nothing in its conversation's header, and its settings ask only name, personality and hotkey", () => {
+  assert.equal(client.SHOW_AVATAR, false)
+  assert.match(source, /if \(!SHOW_AVATAR\) return h\("span", \{ className: "mp4-kb-glyph", title, "aria-hidden": true \}, h\(Icon, \{ name: "spark", size \}\)\)/)
+  assert.match(source, /if \(SHOW_AVATAR\) ctx\.effect\(\(\) => ctx\.slots\.inject\("conversation\.session\.header\.actions"/)
+  assert.match(source, /SHOW_AVATAR && h\("div", \{ key: 0, className: "mp4-studio-body" \}/, "the look step only with the avatar")
+  assert.match(source, /SHOW_AVATAR \? h\(MiraPortrait, \{ look: draft, size: 112 \}\) : null/)
+  assert.match(source, /row\(SHOW_AVATAR \? "形象与快捷键" : "名字、性格与快捷键"/)
+})
+
+test("no orange: the stylesheet has no warm colour, waiting states are neutral, warm project tints are not drawn", () => {
+  const start = source.indexOf("const CSS = `"), css = source.slice(start, source.indexOf("\n`;", start))
+  assert.doesNotMatch(css, /rx-(?:amber|orange|yellow)|state-warn|#f76b15|#eab308|#f59e0b|#ffc53d|#ffa057|rgb\(247,173,49\)|rgb\(245,158,11\)/)
+  const look = plain(client.STATUS_LOOK_FOR_TEST)
+  for (const k of ["decision", "review"]) assert.match(look[k][1], /^var\(--dsw-alias-label-primary/)
+  assert.match(look.working[1], /business-primary,#4176e6/)
+  for (const id of ["p_a", "p_b", "p_c", "p_d", "p_e", "p_f", "p_g", "p_h"]) assert.ok(!["orange", "yellow"].includes(client.projectLook({ id }).color))
+  assert.notEqual(client.projectLook({ id: "p_1", color: "orange" }).color, "orange", "a stored warm colour shows a stand-in")
+  assert.equal(client.projectLook({ id: "p_1", color: "green" }).color, "green")
+})
+
+test("the inbox is a plain list: unread notes carry a blue dot until opened or set aside", () => {
+  assert.match(source, /\.mp4-bd-unread::after\{[^}]*background:var\(--dsw-alias-state-business-primary/)
+  assert.match(source, /\.mp4-bd-proj,\.mp4-bd-card\{border:0;border-radius:0;padding:0\}/)
+  assert.match(source, /const open = from => \{ markRead\(\); draft\(from, reply\)/)
+  assert.match(source, /e\.stopPropagation\(\); markRead\(\); dismiss\[1\]\(\);/)
+})
+
+test("task panel: search by title or summary; every delivered file newest first; 新内容 until opened; five cards, the fifth +N", () => {
+  assert.equal(client.matchTask({ title: "盘点各条线现状", summary: "九条拍板" }, "现状"), true)
+  assert.equal(client.matchTask({ title: "Ship", summary: "Windows build" }, "windows"), true)
+  assert.equal(client.matchTask({ title: "Ship", summary: "" }, "mac"), false)
+  assert.equal(client.matchTask({ title: "x" }, "  "), true)
+  const project = { files: [{ id: "a" }, { id: "b" }, { id: "c" }] }
+  assert.deepEqual(plain(client.taskOutputs(project, { attachments: [{ fileId: "a" }, { fileId: "b" }, { fileId: "gone" }, { fileId: "a" }] })).map(f => f.id), ["a", "b"])
+  assert.deepEqual(plain(client.taskOutputs(project, {})), [])
+  const seen = { since: 1000, ids: ["b"] }
+  assert.equal(client.isNewFile({ id: "a", at: 2000 }, seen), true)
+  assert.equal(client.isNewFile({ id: "b", at: 2000 }, seen), false, "opened")
+  assert.equal(client.isNewFile({ id: "c", at: 500 }, seen), false, "older than the first look")
+  assert.equal(client.hasPreview({ path: "a.png", mime: "image/png", size: 1 }), true)
+  assert.equal(client.hasPreview({ path: "a.md", mime: "text/markdown", size: 100 }), true)
+  assert.equal(client.hasPreview({ path: "a.py", mime: "application/x-python", size: 100 }), false)
+  assert.match(source, /const OUT_MAX = 5;/)
+  assert.match(source, /h\("span", \{ className: "mp4-trow-out-plus" \}, `\+\$\{more\}`\)/)
+  assert.match(source, /placeholder: "搜索任务"/)
+  assert.match(source, /"产物", h\("span", \{ className: "mp-sec-chev"/)
 })
