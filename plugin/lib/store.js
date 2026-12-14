@@ -253,7 +253,9 @@ export class ProjectStore {
     if (key === MIRA) {
       return project.events.filter(e => e.seq > cursor && OBSERVABLE.has(e.type) && !(e.type === 'message.posted' && e.author?.id === MIRA))
     }
-    return project.events.filter(e => e.seq > cursor && Array.isArray(e.to) && e.to.includes(key))
+    // The project assistant also reads what happened inside tasks without it (a task's replies, the owner's words there):
+    // those wait for its next wake as one digest instead of waking it each (driver.digestSoon).
+    return project.events.filter(e => e.seq > cursor && ((Array.isArray(e.to) && e.to.includes(key)) || (key === COORDINATOR && e.digest === true)))
   }
 
   threadOf(project, key) {
@@ -292,6 +294,8 @@ export class ProjectStore {
         members,
         configRevision: 0,
         automations: new Map(),
+        // Wakes an assistant set for itself (schedule_wake): id → { id, key, threadId, dueAt, note, status, at }
+        wakes: new Map(),
         courierSessionId: null,
         createdAt: event.at,
         updatedAt: event.at,
@@ -310,6 +314,9 @@ export class ProjectStore {
         activity: new Map(),
         toolCalls: new Map(),
         memory: emptyMemory(),
+        // Notes any task or assistant wrote straight into project memory (memory_note), one per subject, versioned.
+        // Kept apart from the memory assistant's four sections, so her whole-section rewrites never touch them.
+        memoryNotes: new Map(),
         cards: new Map(),
         cardOrder: [],
         morningDay: null,
@@ -518,6 +525,26 @@ export class ProjectStore {
         if (thread.gitlab && thread.gitlab.status !== 'merged' && (event.patch?.resolved === true || (event.patch?.state !== undefined && !['review_ready', 'done'].includes(event.patch.state)))) {
           thread.gitlab = { ...thread.gitlab, approvedSha: null, approvalSeq: null }
         }
+        thread.updatedAt = event.at
+        break
+      }
+      case 'wake.scheduled':
+        project.wakes.set(event.wakeId, { id: event.wakeId, key: event.key, threadId: event.threadId ?? null, dueAt: event.dueAt, note: event.note, status: 'pending', at: event.at, by: event.by })
+        break
+      case 'wake.cancelled':
+      case 'wake.fired': {
+        const wake = project.wakes.get(event.wakeId)
+        if (wake !== undefined && wake.status === 'pending') { wake.status = event.type === 'wake.fired' ? 'fired' : 'cancelled'; wake.closedAt = event.at }
+        break
+      }
+      case 'thread.reopened': {
+        const thread = project.threads.get(event.threadId)
+        if (thread === undefined) break
+        thread.state = 'working'
+        thread.resolved = false
+        thread.blockedFrom = null
+        // Accepted again later, it lands again (worktrees.js land skips a workspace already landed).
+        if (thread.workspace?.landed) thread.workspace = { ...thread.workspace, landed: undefined }
         thread.updatedAt = event.at
         break
       }
@@ -737,6 +764,12 @@ export class ProjectStore {
         project.memory = next
         break
       }
+      case 'memory.note.written':
+        project.memoryNotes.set(event.subject, { subject: event.subject, text: event.text, version: event.version, by: event.by, at: event.at })
+        break
+      case 'memory.note.removed':
+        project.memoryNotes.delete(event.subject)
+        break
       case 'memory.fact.added': {
         project.memory.facts.push({ text: event.text, evidence: event.evidence ?? [], at: event.at })
         project.memory.updatedAt = event.at

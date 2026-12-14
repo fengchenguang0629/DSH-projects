@@ -98,7 +98,7 @@ test('owner message → coordinator opens a thread → worker asks a decision �
       return
     }
     if (inbox.includes('kind="thread_opened"')) {
-      assert.match(inbox, /<cited id="m_[0-9a-f]+" from="用户" trust="principal"/)
+      assert.match(inbox, /<cited id="m_[0-9a-f]+" from="用户" at="[^"]+" trust="principal"/)
       await env.call(agent, 'update_card', { state: 'working', summary: '在出样式', checklist: [{ text: '读需求', done: true }, { text: '出两版', done: false }] })
       await env.call(agent, 'request_decision', { question: '按时间线还是按主题？', options: [{ label: '时间线' }, { label: '主题' }], recommended: 0 })
     } else if (inbox.includes('kind="decision_answered"')) {

@@ -3,8 +3,9 @@
  * Each command appends events with their recipients and wakes those recipients.
  */
 
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { statSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { CARD_ACTIONS, CARD_KINDS, COORDINATOR, MEMORY_SECTIONS, MIRA, PRIORITIES, THREAD_STATES, THREAD_INPUTS_MAX, dayKey, workerKey, EXECUTOR_ID, EXECUTOR_MEMBER } from './store.js'
@@ -17,6 +18,13 @@ import { normalizeMembers } from './members.js'
 
 const MAX_TEXT = 20_000
 const NOTIFY_COORDINATOR = new Set(['review_ready', 'failed', 'done', 'blocked'])
+/** Self-set wakes (schedule_wake): how soon, how far, how many waiting, how many fired in a day. */
+export const WAKE_MIN_MS = 2 * 60_000
+const WAKE_MAX_MS = 30 * 24 * 3600_000
+const WAKE_PENDING = 3
+const WAKE_DAILY = 12
+/** Project notes (memory_note): how many subjects, how long one write and one note may be. */
+export const NOTE_LIMITS = { subjects: 40, write: 2000, note: 4000 }
 const MAX_OPEN_CARDS = 6
 const DAILY_CARDS = 3
 /** A thread in one of these states waits for nothing: its open decisions are moot. */
@@ -127,8 +135,8 @@ export class Actions {
   /** Cited message ids that exist in this project; unknown ids are dropped. */
   cites(project, ids) {
     // v4: words typed straight into the project conversation reach the assistant without an id; it cites them as
-    // "latest", which is the owner's newest such message in that conversation (none yet: nothing is cited).
-    const latest = () => project.events.findLast(e => e.type === 'message.posted' && e.native === true && e.threadId === null && e.author?.kind === 'human')?.messageId
+    // "latest", which is the owner's newest message in the project chat, typed there or sent from the page (none yet: nothing is cited).
+    const latest = () => project.events.findLast(e => e.type === 'message.posted' && e.threadId === null && e.author?.kind === 'human')?.messageId
     return [...new Set((Array.isArray(ids) ? ids : []).map(id => id === 'latest' ? latest() : id))].filter(id => typeof id === 'string' && project.messages.has(id)).slice(0, 8)
   }
 
@@ -415,6 +423,106 @@ export class Actions {
     return { ok: true }
   }
 
+  /**
+   * Claude Projects reopens a finished thread when someone writes in it. A done or archived task goes back to work when the
+   * owner writes in it, when the project assistant or another task passes something to it, or when its own executor takes
+   * it up again. Done still needs the owner's acceptance afterwards. A GitLab task whose MR is merged stays closed: its
+   * branch is gone into the project, and the follow-up is a new task.
+   */
+  reopenable(project, thread) {
+    return !(project.gitlab && thread.gitlab?.status === 'merged')
+  }
+
+  reopenThread(project, threadId, by, why) {
+    const thread = project.threads.get(threadId)
+    if (thread === undefined || (thread.state !== 'done' && thread.resolved !== true)) return false
+    if (!this.reopenable(project, thread)) throw new Error(`任务「${thread.title.slice(0, 24)}」的改动已经合并，不能重新打开；后续请开新任务`)
+    this.commit(project.id, {
+      type: 'thread.reopened', threadId, from: thread.state, archived: thread.resolved === true, by, why,
+      // The project assistant hears of it at once only when it did not do it itself.
+      ...(by?.id === COORDINATOR ? {} : { digest: true }), to: [],
+    }, 'thread_state')
+    return true
+  }
+
+  /**
+   * An assistant asks to be woken later, as Claude can schedule its own check-in: after a delay or at a time, with a note
+   * it will read then. Bounded so it cannot poll: at least WAKE_MIN_MS ahead, at most 30 days, three waiting at a time,
+   * and no more than WAKE_DAILY fired for the same assistant in a day.
+   */
+  scheduleWake(project, key, { delay_minutes, at, note } = {}) {
+    if (key !== COORDINATOR && !key.startsWith('w:')) throw new Error('只有项目助理和任务能给自己定提醒')
+    const words = typeof note === 'string' ? note.trim() : ''
+    if (!words || words.length > 200) throw new Error('note 写一句到时候要看什么，200 字以内')
+    if ((delay_minutes === undefined) === (at === undefined)) throw new Error('delay_minutes 和 at 填一个')
+    const now = Date.now()
+    const dueAt = delay_minutes !== undefined ? now + Number(delay_minutes) * 60_000 : Date.parse(String(at))
+    if (!Number.isFinite(dueAt)) throw new Error('时间看不懂：at 写成 2026-12-15T09:00:00+08:00 这样，或者用 delay_minutes')
+    if (dueAt < now + WAKE_MIN_MS) throw new Error(`最早 ${WAKE_MIN_MS / 60_000} 分钟以后`)
+    if (dueAt > now + WAKE_MAX_MS) throw new Error('最多定到 30 天以后')
+    const mine = [...project.wakes.values()].filter(w => w.key === key)
+    if (mine.filter(w => w.status === 'pending').length >= WAKE_PENDING) throw new Error(`已经有 ${WAKE_PENDING} 个提醒在等：先 cancel_wake 不要的那个`)
+    if (mine.filter(w => w.status === 'fired' && w.closedAt > now - 24 * 3600_000).length >= WAKE_DAILY) throw new Error('今天给自己定的提醒已经够多了：别轮询，等事情有了动静你会被叫醒')
+    const wakeId = 'k_' + randomUUID().replaceAll('-', '').slice(0, 10)
+    this.store.append(project.id, { type: 'wake.scheduled', wakeId, key, threadId: key.startsWith('w:') ? key.slice(2) : null, dueAt, note: words, by: this.author(project, key), to: [] })
+    return { wakeId, dueAt }
+  }
+
+  /**
+   * A task (or any assistant) writes project memory itself, as a Claude Projects thread can: one note per subject. append
+   * adds to it; replace and delete need the version the writer read, so two writers never silently overwrite each other.
+   * The memory assistant's own sections are separate and untouched.
+   */
+  writeMemoryNote(project, key, { subject, text: body, mode = 'append', expected_version } = {}) {
+    const name = typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : ''
+    if (!name || name.length > 40) throw new Error('subject 写一个主题名，一行，40 字以内（比如「发布会安排」「代码约定」）')
+    if (!['append', 'replace', 'delete'].includes(mode)) throw new Error('mode 只能是 append、replace 或 delete')
+    const current = project.memoryNotes.get(name)
+    const version = current?.version ?? 0
+    if (expected_version !== undefined && expected_version !== version) throw new Error(`「${name}」已经是第 ${version} 版（别人刚改过）：先 memory_read 读最新的，合并后再写`)
+    if (mode !== 'append' && expected_version === undefined) throw new Error(`${mode} 要带 expected_version（你读到的版本号，新主题填 0）`)
+    const by = this.author(project, key)
+    if (mode === 'delete') {
+      if (!current) throw new Error('没有这个主题')
+      this.store.append(project.id, { type: 'memory.note.removed', subject: name, version, by, to: [] })
+      return { subject: name, version: 0 }
+    }
+    const words = typeof body === 'string' ? body.trim() : ''
+    if (!words || words.length > NOTE_LIMITS.write) throw new Error(`text 一次最多 ${NOTE_LIMITS.write} 字`)
+    const next = mode === 'append' && current ? `${current.text}\n${words}` : words
+    if (next.length > NOTE_LIMITS.note) throw new Error(`「${name}」会超过 ${NOTE_LIMITS.note} 字：读出来精简合并后用 replace 重写`)
+    if (!current && project.memoryNotes.size >= NOTE_LIMITS.subjects) throw new Error(`项目笔记已经有 ${NOTE_LIMITS.subjects} 个主题：写进相近的主题，或删掉过时的`)
+    this.store.append(project.id, { type: 'memory.note.written', subject: name, text: next, version: version + 1, mode, by, to: [] })
+    return { subject: name, version: version + 1 }
+  }
+
+  /** The assistant takes back its own wake; the owner may take back any. */
+  cancelWake(project, by, wakeId, key) {
+    const wake = project.wakes.get(wakeId)
+    if (wake === undefined || wake.status !== 'pending') throw new Error('没有这个还在等的提醒')
+    if (key !== undefined && wake.key !== key) throw new Error('只能取消你自己定的提醒')
+    this.store.append(project.id, { type: 'wake.cancelled', wakeId, by, to: [] })
+    return { ok: true }
+  }
+
+  ownerCancelWake({ projectId, wakeId }) {
+    return this.cancelWake(this.store.get(projectId), { kind: 'human', id: 'owner' }, wakeId)
+  }
+
+  /** Called on a clock: every wake that is due goes into its assistant's inbox and wakes it. */
+  fireDueWakes(now = Date.now()) {
+    let fired = 0
+    for (const project of this.store.projects.values()) {
+      if (project.hub || !project.wakes) continue
+      for (const wake of [...project.wakes.values()]) {
+        if (wake.status !== 'pending' || wake.dueAt > now) continue
+        this.commit(project.id, { type: 'wake.fired', wakeId: wake.id, key: wake.key, threadId: wake.threadId, note: wake.note, scheduledAt: wake.at, to: [wake.key] }, 'wake')
+        fired++
+      }
+    }
+    return fired
+  }
+
   ownerPost({ projectId, threadId, text: body, file_paths = [], typed }, context = {}) {
     const project = this.store.get(projectId)
     const content = text(body, '消息')
@@ -434,6 +542,7 @@ export class Actions {
     // carries an acceptance or a closing he must relay; the inbox item says Mira answers the memory part.
     const miraFirst = onlyMira && thread === undefined && (asksToClose(content) || asksToDrop(project, content))
     const retiredAssignee = thread && project.members.find(m => m.id === thread.assignee)?.active === false
+    if (thread && !retiredAssignee && this.reopenable(project, thread)) this.reopenThread(project, thread.id, { kind: 'human', id: 'owner' }, 'owner_wrote')
     const to = retiredAssignee ? [COORDINATOR] : thread === undefined
       ? (onlyMira && !miraFirst ? [] : [COORDINATOR])
       : [workerKey(thread.id), ...(mentions.includes('coordinator') ? [COORDINATOR] : [])]
@@ -442,6 +551,8 @@ export class Actions {
     const event = this.commit(projectId, {
       type: 'message.posted', messageId: this.store.newMessageId(), threadId: thread?.id ?? null,
       author: { kind: 'human', id: 'owner' }, trust: 'principal', text: content, mentions, to, ...(miraFirst ? { miraFirst: true } : {}),
+      // Words to a task reach the project assistant too, in its next digest, unless it was named and gets them now.
+      ...(thread && !to.includes(COORDINATOR) ? { digest: true } : {}),
       ...(attachments.length ? { attachments } : {}),
       ...(context.handoff ? { handoff: context.handoff } : {}),
       ...(own ? { typed: own } : {}),
@@ -469,13 +580,15 @@ export class Actions {
    * v4: the owner typed straight into a task's DSH Session. The worker already has those words as an ordinary turn,
    * so nobody is woken (`to: []`); the thread records them so acceptance and the timeline see the owner's own words.
    */
-  mirrorNativeMessage({ projectId, threadId, text: body }) {
+  mirrorNativeMessage({ projectId, threadId, text: body, attachments = [] }) {
     const project = this.store.get(projectId)
     if (!project?.threads.has(threadId)) return null
     const content = text(body, '消息')
+    if (this.reopenable(project, project.threads.get(threadId))) this.reopenThread(project, threadId, { kind: 'human', id: 'owner' }, 'owner_wrote')
     const event = this.commit(projectId, {
       type: 'message.posted', messageId: this.store.newMessageId(), threadId,
-      author: { kind: 'human', id: 'owner' }, trust: 'principal', text: content, mentions: [], to: [], native: true,
+      author: { kind: 'human', id: 'owner' }, trust: 'principal', text: content, mentions: [], to: [], native: true, digest: true,
+      ...(attachments.length ? { attachments } : {}),
     }, 'message')
     return { messageId: event.messageId }
   }
@@ -485,13 +598,39 @@ export class Actions {
    * assistant already has those words as an ordinary turn, so nobody is woken; the project chat records them so memory,
    * search and citations see the owner's own words.
    */
-  mirrorNativeChat({ projectId, text: body }) {
+  mirrorNativeChat({ projectId, text: body, attachments = [] }) {
     const content = text(body, '消息')
     const event = this.commit(projectId, {
       type: 'message.posted', messageId: this.store.newMessageId(), threadId: null,
       author: { kind: 'human', id: 'owner' }, trust: 'principal', text: content, mentions: [], to: [], native: true,
+      ...(attachments.length ? { attachments } : {}),
     }, 'message')
     return { messageId: event.messageId }
+  }
+
+  /**
+   * Files the owner attached to words typed straight into a DSH conversation (DSH keeps them in its own attachment store)
+   * become project files under uploads/, so the message records them and a task the words are passed to can read them.
+   * `hostPath(part)` gives DSH's file for one attachment part; parts it cannot place are skipped.
+   */
+  async importNativeFiles(projectId, parts, hostPath) {
+    if (!this.files?.blobs) return []
+    const out = []
+    for (const part of (Array.isArray(parts) ? parts : []).filter(p => (p?.type === 'file' || p?.type === 'image') && p.attachment).slice(0, 8)) {
+      const where = hostPath(part)
+      if (!where) continue
+      const bytes = await readFile(where)
+      const sha256 = await this.files.blobs.put(projectId, bytes)
+      const raw = String(part.attachment.name || (part.type === 'image' ? 'image' : 'file')).split(/[\\/]/).pop().replace(/[\\/\u0000-\u001f]+/g, '_').replace(/^\.+/, '').slice(-80) || 'file'
+      const ext = part.type === 'image' ? ({ 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif' })[part.attachment.mediaType] : undefined
+      const name = ext ? raw.replace(/\.[A-Za-z0-9]{1,5}$/, '') + '.' + ext : raw
+      const stamp = new Date().toISOString().slice(0, 10)
+      const path = `uploads/${stamp}/${sha256.slice(0, 8)}-${name}`
+      const existing = this.store.get(projectId).files?.get(path)?.versions.at(-1)
+      const file = existing?.sha256 === sha256 ? existing : await this.files.publishBlob(projectId, 'owner', { path, sha256, expected_revision: existing?.revision ?? 0 })
+      out.push({ fileId: file.id, path: file.path, revision: file.revision })
+    }
+    return out
   }
 
   /**
@@ -518,7 +657,7 @@ export class Actions {
     if (!project?.threads.has(threadId)) return null
     const event = this.commit(projectId, {
       type: 'message.posted', messageId: this.store.newMessageId(), threadId,
-      author: this.author(project, 'w:' + threadId), trust: 'relay', text: text(body, '消息'), mentions: [], to: [], native: true,
+      author: this.author(project, 'w:' + threadId), trust: 'relay', text: text(body, '消息'), mentions: [], to: [], native: true, digest: true,
     }, 'message')
     return { messageId: event.messageId }
   }
@@ -703,6 +842,7 @@ export class Actions {
       type: 'message.posted', messageId: this.store.newMessageId(), threadId,
       author: this.author(project, key), trust: 'relay', text: content,
       ...(about ? { about, aboutTitle: project.threads.get(about).title } : {}),
+      ...(threadId !== null ? { digest: true } : {}),
       ...(attachments.length ? { attachments } : {}),
       mentions: this.store.mentions(project, content), to: [],
     }, 'message')
@@ -791,13 +931,17 @@ export class Actions {
       delete patch.state
       ignored.push('state')
     }
-    // A closed thread stays closed (cloud-run-23 #438): the coordinator relayed 「加 screenshot 字段…置回待验收」 into the
+    // Since 2026-12-14 a closed thread is reopened above when its executor takes it up again (Claude Projects); what follows
+    // is left for a GitLab task whose MR is merged, which stays closed. The history (cloud-run-23 #438): the coordinator relayed 「加 screenshot 字段…置回待验收」 into the
     // thread the owner had accepted at #401, the engineer set working → review_ready → done again, and the history read
     // one thread accepted twice while Mira's memory and the retired cards said it was over. Follow-up work on an accepted
     // or archived thread is a new thread for the same assignee; the dropped state stays on the record as `ignored` +
     // `closed` so the timeline, the inbox and the worker's tool result all say so. failed is not closed: a retry goes
     // back to work (r26).
     let closed = false
+    if (patch.state !== undefined && patch.state !== 'done' && (thread.state === 'done' || thread.resolved === true) && this.reopenable(project, thread)) {
+      this.reopenThread(project, threadId, this.author(project, key), 'worker')
+    }
     if (patch.state !== undefined && patch.state !== thread.state && (thread.state === 'done' || thread.resolved === true)) {
       wanted = patch.state
       delete patch.state
@@ -836,6 +980,7 @@ export class Actions {
     const event = this.commit(project.id, {
       type: 'thread.updated', threadId, patch, ...(ignored.length ? { ignored, wanted, ...(repeat ? { repeat: true } : {}), ...(closed ? { closed: true } : {}) } : {}), by: this.author(project, key),
       to: changedState && NOTIFY_COORDINATOR.has(patch.state) ? [COORDINATOR] : [],
+      ...(changedState && !NOTIFY_COORDINATOR.has(patch.state) ? { digest: true } : {}),
     }, 'thread_state')
     // Delivered, finished or failed: nothing in this thread waits for the owner any more, and Mira's
     // cards about its earlier phase ("等你拍板", "卡住了") are out of date.
@@ -978,13 +1123,10 @@ export class Actions {
     const toThreadId = toKey === COORDINATOR ? undefined : toKey.slice(2)
     if (toThreadId !== undefined && !project.threads.has(toThreadId)) throw new Error('没有这个线程')
     if (toThreadId !== undefined) {
-      // cloud-run-23 #431 (r26): a relay into an accepted thread reopened it. Closed is closed; the follow-up is a new thread.
+      // r26 kept a closed thread closed; since 2026-12-14 (owner: work like Claude Projects) a relay into it reopens it.
       const target = project.threads.get(toThreadId)
       if (project.members.find(m => m.id === target.assignee)?.active === false) throw new Error('这位成员已移出项目，这条话没有转发；请新开线程交给在职成员')
-      if (target.state === 'done' || target.resolved === true) {
-        const name = target.title.slice(0, 24)
-        throw new Error(`线程「${name}」${target.resolved === true ? '已归档' : '已经完成（用户验收过）'}，关了的线程不重开，这条话没转。用户要在它基础上改或补：open_thread 新开一条给同一负责人（note 写明是「${name}」的后续，cite 用户原话 id）；只是问它的情况：read_thread 自己看，在群聊里答。`)
-      }
+      if (target.state === 'done' || target.resolved === true) this.reopenThread(project, toThreadId, from, 'relay')
     }
     this.commit(project.id, {
       type: 'relay.sent', relayId: this.store.newMessageId(), from, fromThreadId, toThreadId,

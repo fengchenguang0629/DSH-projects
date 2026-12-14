@@ -263,17 +263,19 @@ export function apply(ctx, config = {}) {
   // Only messages the web composer stamped as the user's count; the driver's wakes carry `mira-projects`.
   ctx.on('agent/inbox/inserted', ({ agent, message }) => {
     if (message?.source?.kind !== 'user') return
-    const body = (Array.isArray(message.content) ? message.content : []).filter(part => part?.type === 'text').map(part => part.text).join('\n').trim()
-    if (!body) return
+    const parts = Array.isArray(message.content) ? message.content : []
+    const body = parts.filter(part => part?.type === 'text').map(part => part.text).join('\n').trim()
+    const carried = parts.some(part => (part?.type === 'file' || part?.type === 'image') && part.attachment)
+    if (!body && !carried) return
     // Mira's own Session is her conversation with the owner.
     if (hub?.store.bySession(agent.id)?.key === MIRA) {
-      try { hub.personal.mirrorNative({ text: body }) } catch (error) { ctx.logger.warn('mira-projects: recording a message to Mira failed', error) }
+      if (body) try { hub.personal.mirrorNative({ text: body }) } catch (error) { ctx.logger.warn('mira-projects: recording a message to Mira failed', error) }
       return
     }
     // v4 harness (E2E #12): after a task changes executor its old DSH Session can still be on the owner's screen. What is
     // typed there goes to whoever runs the task now, and the old Session does not run it: two executors never work one task.
     try {
-      if (actions.redirectTyped({ sessionId: agent.id, text: body })) {
+      if (body && actions.redirectTyped({ sessionId: agent.id, text: body })) {
         // The wake that comes with the words would open a turn with nothing in it, and the model would answer the silence.
         // That one turn is refused. A turn already running is left to finish: executors change only between turns.
         if (agent.status !== 'running') passedOn.set(agent, Date.now())
@@ -284,10 +286,22 @@ export function apply(ctx, config = {}) {
     const binding = store.bySession(agent.id)
     if (binding === undefined || !(binding.key.startsWith('w:') || binding.key === COORDINATOR)) return
     // The project conversation is the project assistant's own Session; a task is its executor's.
-    try {
-      if (binding.key === COORDINATOR) actions.mirrorNativeChat({ projectId: binding.projectId, text: body })
-      else actions.mirrorNativeMessage({ projectId: binding.projectId, threadId: binding.key.slice(2), text: body })
-    } catch (error) { ctx.logger.warn('mira-projects: recording a typed message failed', error) }
+    const mirror = (attachments = []) => {
+      const said = body || '（发了附件）'
+      if (binding.key === COORDINATOR) actions.mirrorNativeChat({ projectId: binding.projectId, text: said, attachments })
+      else actions.mirrorNativeMessage({ projectId: binding.projectId, threadId: binding.key.slice(2), text: said, attachments })
+    }
+    if (!carried) {
+      try { mirror() } catch (error) { ctx.logger.warn('mira-projects: recording a typed message failed', error) }
+      return
+    }
+    // Files attached in DSH's composer become project files first, so the recorded message carries them (Claude Projects
+    // forwards a message with its attachments); words are recorded even when the files cannot be.
+    const service = ctx.get('attachments')
+    const hostPath = part => { try { return part.type === 'image' ? service?.imageHostPath?.(part.attachment) : service?.fileHostPath?.(part.attachment) } catch { return undefined } }
+    actions.importNativeFiles(binding.projectId, parts, hostPath)
+      .catch(error => { ctx.logger.warn('mira-projects: keeping typed attachments as project files failed', error); return [] })
+      .then(attachments => { try { mirror(attachments) } catch (error) { ctx.logger.warn('mira-projects: recording a typed message failed', error) } })
   })
 
   // v4: the project conversation is the project assistant's own Session, so the text that ends its turn is what the owner
@@ -345,4 +359,8 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => mira.start(), 'mira-projects: mira')
   if (hub !== undefined) ctx.effect(() => hub.service.start(), 'mira-projects: hub')
   ctx.effect(() => async () => { driver.stop(); hub?.driver.stop();await external.stop();await devices?.host.close() }, 'mira-projects: driver')
+  // Wakes the assistants set for themselves (schedule_wake): looked at every 30 seconds.
+  const wakeClock = setInterval(() => { try { actions.fireDueWakes() } catch (error) { ctx.logger.warn('mira-projects: firing a self-set wake failed', error) } }, 30_000)
+  wakeClock.unref?.()
+  ctx.effect(() => () => clearInterval(wakeClock), 'mira-projects: self-set wakes')
 }

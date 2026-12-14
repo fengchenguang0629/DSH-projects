@@ -226,6 +226,16 @@ function eventLine(project, thread, event) {
       } catch { /* plain tool text */ }
       return { text: `外部执行：${String(label).slice(0, 180)}`, tone: 'neutral' }
     }
+    case 'wake.scheduled':
+      return event.threadId === thread.id ? { text: `定了提醒：${new Date(event.dueAt).toLocaleString('zh-CN', { hour12: false })}，${event.note}`, tone: 'neutral' } : undefined
+    case 'wake.fired':
+      return event.threadId === thread.id ? { text: `提醒到了：${event.note}`, tone: 'neutral' } : undefined
+    case 'wake.cancelled': {
+      const wake = project.wakes?.get(event.wakeId)
+      return wake?.threadId === thread.id ? { text: `取消了提醒：${wake.note}`, tone: 'closed' } : undefined
+    }
+    case 'thread.reopened':
+      return event.threadId === thread.id ? { text: `重新打开：${event.why === 'owner_wrote' ? '你在任务里写了话' : event.why === 'relay' ? `${memberName(project, event.by)}转来了新的话` : '执行者接着做'}`, tone: 'neutral' } : undefined
     case 'session.bound':
       return event.key === workerKey(thread.id) && event.continuity ? { text: '换了一段新对话接着做', tone: 'warning' } : undefined
     default:
@@ -333,6 +343,8 @@ export function snapshot(store, driver, projectId, hubStore, devices, deviceExec
         ? { ...m, model: driver.memberModel?.(p, m.id) ?? null }
         : m),
       automations: [...p.automations.values()].filter(t => t.status !== 'deleted').map(({ occurrences, ...task }) => task),
+      // Wakes the assistants set for themselves that have not come yet, shown where each one works (task or project chat).
+      wakes: [...(p.wakes?.values() ?? [])].filter(w => w.status === 'pending').map(({ id, key, threadId, dueAt, note, at }) => ({ id, key, threadId, dueAt, note, at })),
       chat: p.chat.map(id => message(p, id)),
       files: [...p.files.values()].map(file => ({ ...file.versions.at(-1), versions: file.versions.map(v => v.revision) })),
       repository: p.repository,
@@ -343,6 +355,7 @@ export function snapshot(store, driver, projectId, hubStore, devices, deviceExec
       coordinator: assistant(p, COORDINATOR, driver),
       mira: { ...assistant(p, MIRA, driver), pending: store.unread(p, MIRA).length, morningDay: p.morningDay },
       memory: p.memory,
+      memoryNotes: [...(p.memoryNotes?.values() ?? [])].sort((a, b) => b.at - a.at).map(n => ({ subject: n.subject, text: n.text, version: n.version, at: n.at, by: memberName(p, n.by) })),
       cards: p.cardOrder.map(id => miraCard(p, p.cards.get(id))),
     },
   }
@@ -679,6 +692,7 @@ export function registerRoutes(ctx, { store, driver, actions, mira, hub, gitlab,
             return json({ sessionId: await driver.openChat(project) })
           }
           case 'answerDecision': return json(actions.answerDecision(body))
+          case 'cancelWake': return json(actions.ownerCancelWake(body))
           case 'updateThread': {
             if (body.state === 'done' && store.get(body.projectId).gitlab) {
               if (!gitlab) throw new Error('GitLab 服务尚未就绪')

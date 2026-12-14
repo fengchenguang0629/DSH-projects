@@ -6,7 +6,7 @@
  */
 
 import { CARD_ACTIONS, CARD_KINDS, COORDINATOR, MIRA, THREAD_STATES, PRIORITIES, workerKey } from './store.js'
-import { renderCard, renderItem, renderMemory, escapeText, STATE_LABEL } from './protocol.js'
+import { renderCard, renderItem, renderMemory, escapeText, STATE_LABEL, taskContext, taskDigest } from './protocol.js'
 import { ProjectFiles } from './files.js'
 import { landingNote } from './worktrees.js'
 import { createHash } from 'node:crypto'
@@ -106,7 +106,12 @@ export function createTools({ defineTool, store, driver, actions, files, devices
       const turn = driver.turnOf(exec.agent.id)
       const after = Math.max(project.cursors.get(key) ?? 0, turn?.readThrough ?? 0)
       const all = store.unread(project, key).filter(event => event.seq > after)
-      const batch = all.slice(0, Math.min(Math.max(args.limit ?? 30, 1), 50))
+      // Task-digest items (project assistant only) are summed up in one block and do not count toward the limit.
+      const digested = event => key === COORDINATOR && event.digest === true && !(event.to ?? []).includes(key)
+      const limit = Math.min(Math.max(args.limit ?? 30, 1), 50)
+      let counted = 0, end = 0
+      while (end < all.length && (digested(all[end]) || counted < limit)) { if (!digested(all[end])) counted++; end++ }
+      const batch = all.slice(0, end)
       if (batch.length > 0 && args.peek !== true) {
         const through = batch.at(-1).seq
         if (turn !== undefined) turn.readThrough = through
@@ -114,7 +119,12 @@ export function createTools({ defineTool, store, driver, actions, files, devices
       }
       if (batch.length === 0) return '收件箱没有未读条目。'
       const rest = all.length - batch.length
-      return `${batch.map(event => renderItem(project, event)).join('\n')}\n${rest > 0 ? `还有 ${rest} 条未读，再调用一次 inbox_read。` : '未读已全部读完。'}`
+      // A new task's first read also brings the project's background, as a Claude Projects thread starts with it.
+      const own = key.startsWith('w:') ? key.slice(2) : null
+      const start = own && batch.some(event => event.type === 'thread.opened' && event.threadId === own) ? `\n${taskContext(project, own)}` : ''
+      const digest = taskDigest(project, batch.filter(digested))
+      const items = batch.filter(event => !digested(event)).map(event => renderItem(project, event))
+      return `${[...items, digest].filter(Boolean).join('\n')}${start}\n${rest > 0 ? `还有 ${rest} 条未读，再调用一次 inbox_read。` : '未读已全部读完。'}`
     },
   })
 
@@ -132,6 +142,37 @@ export function createTools({ defineTool, store, driver, actions, files, devices
       const messageId = actions.assistantPost(project, key, args.text, { file_paths: args.file_paths, thread_id: args.thread_id, wokenBy: driver.turnOf(exec.agent.id)?.wokenBy })
       platform(exec); replied(exec)
       return `已发送。消息编号 ${messageId} 只供你在工具里引用，不要写进给用户的话。`
+    },
+  })
+
+  add('project', {
+    name: 'schedule_wake',
+    description: '给自己定一个稍后的提醒：到时间会把 note 放进你的收件箱并叫醒你。用在要等一件会自己变化的事（外部任务跑完、约好的时间、过一阵再核对结果）。delay_minutes（几分钟后，最少 2 分钟）和 at（ISO 时间，带时区）填一个，最多 30 天后；同时最多 3 个。别拿它轮询：叫醒后没变化，就拉长间隔或不再定；有人回话、任务有动静时你本来就会被叫醒。用户在任务里看得到你定的提醒，也能取消。',
+    parameters: {
+      delay_minutes: { type: 'number', description: '几分钟以后，最少 2。' },
+      at: { type: 'string', description: '具体时间，ISO 格式带时区，例如 2026-12-15T09:00:00+08:00。' },
+      note: { type: 'string', required: true, description: '到时候要看什么、为什么，一句话，200 字以内。' },
+    },
+    output: STRING_OUT,
+    async execute(args, exec) {
+      const { project, key } = caller(exec)
+      const { wakeId, dueAt } = actions.scheduleWake(project, key, args)
+      platform(exec)
+      const waiting = [...project.wakes.values()].filter(w => w.key === key && w.status === 'pending')
+      return `已定提醒 ${wakeId}：${new Date(dueAt).toLocaleString('zh-CN', { hour12: false })} 叫醒你。现在在等的提醒：${waiting.map(w => `${w.id}（${new Date(w.dueAt).toLocaleString('zh-CN', { hour12: false })}：${w.note}）`).join('；')}。`
+    },
+  })
+
+  add('project', {
+    name: 'cancel_wake',
+    description: '取消你自己定的、还没到时间的提醒（不用了、改主意了）。',
+    parameters: { wake_id: { type: 'string', required: true, description: 'schedule_wake 返回的 k_ 开头的 id。' } },
+    output: STRING_OUT,
+    async execute(args, exec) {
+      const { project, key } = caller(exec)
+      actions.cancelWake(project, actions.author(project, key), args.wake_id, key)
+      platform(exec)
+      return '已取消。'
     },
   })
 
@@ -225,7 +266,13 @@ export function createTools({ defineTool, store, driver, actions, files, devices
     async execute(args, exec) {
       const { project, key } = caller(exec)
       if (key !== COORDINATOR) throw new Error('只有协调员能开线程')
-      const { threadId, assignee, computer } = actions.openThread(project, args)
+      // As Claude Projects attaches the message that asked for a thread: with no cite given, the owner's chat words that
+      // woke this turn go along (or, when the project conversation itself ran the turn, the owner's latest words there, if recent).
+      const given = Array.isArray(args.cite_message_ids) && args.cite_message_ids.length > 0
+      const woke = driver.turnOf(exec.agent.id)?.ownerWords
+      const recent = project.events.findLast(e => e.type === 'message.posted' && !e.threadId && e.author?.kind === 'human')
+      const fallback = woke?.length ? woke : recent && Date.now() - recent.at < 30 * 60_000 ? [recent.messageId] : []
+      const { threadId, assignee, computer } = actions.openThread(project, given ? args : { ...args, cite_message_ids: fallback })
       platform(exec); replied(exec)
       return `已开任务 ${threadId}「${args.title}」，交给${assignee}${computer ? `，在「${computer}」上做` : ''}。它在右侧「项目任务」和左边栏里；项目对话里没有任务卡片，别对用户说「卡片在项目对话里」。`
     },
@@ -233,7 +280,7 @@ export function createTools({ defineTool, store, driver, actions, files, devices
 
   add('project', {
     name: 'message_thread',
-    description: '给某个线程的执行者转达信息（会唤醒它）。可以带上用户原话的 id。已完成、已归档的线程发不进去（会报错）：用户要在它基础上改或补，open_thread 新开一条给同一负责人。执行者只在两边工作互相依赖时用它找别的线程（要它的产出、或它要你的）；别的线程找你时，条目上有 from_thread，回它就发给那个 id。',
+    description: '给某个线程的执行者转达信息（会唤醒它）。可以带上用户原话的 id。已完成、已归档的线程会被重新打开（回到进行中）接着做。执行者只在两边工作互相依赖时用它找别的线程（要它的产出、或它要你的）；别的线程找你时，条目上有 from_thread，回它就发给那个 id。',
     parameters: {
       thread_id: { type: 'string', required: true },
       text: { type: 'string', required: true },
@@ -379,6 +426,24 @@ export function createTools({ defineTool, store, driver, actions, files, devices
     async execute(_args, exec) {
       const { project } = caller(exec)
       return renderMemory(project)
+    },
+  })
+
+  add('any', {
+    name: 'memory_note',
+    description: '直接写项目记忆里的一条笔记，以后的任务和助理开工时都看得到。一个主题一条（「发布会安排」「代码约定」「文件放在哪」），写以后别的任务还要知道、不该再问用户一遍的事：他的偏好、约束、约定、结论、东西在哪。append 往后加一段；replace 整条重写、delete 删掉，这两种要带 expected_version（memory_read 里看到的版本号，新主题填 0），版本对不上说明别人刚改过，先读再合并。不写过程和临时状态。',
+    parameters: {
+      subject: { type: 'string', required: true, description: '主题名，一行，40 字以内。' },
+      text: { type: 'string', description: '要写的内容，一次最多 2000 字；整条最多 4000 字。delete 时不填。' },
+      mode: { type: 'string', enum: ['append', 'replace', 'delete'], description: '默认 append。' },
+      expected_version: { type: 'integer', description: '你读到的版本号；replace 和 delete 必填，append 可选。' },
+    },
+    output: STRING_OUT,
+    async execute(args, exec) {
+      const { project, key } = caller(exec)
+      const { subject, version } = actions.writeMemoryNote(project, key, args)
+      platform(exec)
+      return version === 0 ? `已删掉「${subject}」。` : `已写入「${subject}」，现在是第 ${version} 版。`
     },
   })
 

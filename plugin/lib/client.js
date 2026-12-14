@@ -2622,12 +2622,14 @@ window.__ModuleLoader__.load({
 			const memory = project.memory || {};
 			const list = items => (items || []).length ? (items || []).map((item, i) => h("div", { key: i, className: "mp4-li" }, item.text)) : h("p", { className: "mp4-muted" }, "没有");
 			const repo = project.gitlab ? `GitLab ${project.gitlab.project || project.gitlab.projectPath || ""}，${project.gitlab.targetBranch || project.gitlab.branch || "main"}` : project.repository ? `仓库快照 v${project.repository.revision}，${String(project.repository.commit || "").slice(0, 12)}` : project.cwd || "没有绑定仓库";
-			const empty = !(memory.decisions || []).length && !(memory.open_loops || []).length && !(memory.facts || []).length;
+			const notes = project.memoryNotes || [];
+			const empty = !(memory.decisions || []).length && !(memory.open_loops || []).length && !(memory.facts || []).length && !notes.length;
 			return h(React.Fragment, null,
 				empty ? h("p", { className: "mp4-muted mp4-note" }, "记忆助理还没记下什么。项目里有了决定、没收尾的事，它会记在这里。") : null,
 				(memory.decisions || []).length ? h(Section, { label: `做过的决定 ${memory.decisions.length}` }, list(memory.decisions)) : null,
 				(memory.open_loops || []).length ? h(Section, { label: `没收尾 ${memory.open_loops.length}` }, list(memory.open_loops)) : null,
 				(memory.facts || []).length ? h("details", { className: "mp4-fold" }, h("summary", null, `长期事实 ${memory.facts.length}`), list(memory.facts)) : null,
+				notes.length ? h(Section, { label: `项目笔记 ${notes.length}` }, notes.map(n => h("div", { key: n.subject, className: "mp4-li", title: `${n.by || ""} 第 ${n.version} 版` }, h("b", null, n.subject), "：", n.text))) : null,
 				h("details", { className: "mp4-fold" }, h("summary", null, "项目说明和仓库"), h("section", { className: "mp4-grid mp4-fold-body" }, h("span", { className: "mp4-k" }, "说明"), h("span", null, project.instructions || "还没写项目说明"), h("span", { className: "mp4-k" }, "仓库"), h("span", { className: "mp4-mono" }, repo))));
 		}
 
@@ -4434,6 +4436,24 @@ window.__ModuleLoader__.load({
 				line.next ? h("div", { className: "mp4-status-row mp4-status-next", title: `${line.then}：${line.next}` },
 					h("span", { className: "mp4-status-who" }, line.then), h("span", { className: "mp4-ell" }, line.next)) : null);
 		}
+		/**
+		 * Above the composer of a task's conversation, or the project conversation: the wakes its assistant set for itself
+		 * (schedule_wake), when each comes and why, with 取消. Claude Projects shows a scheduled check-in the same way.
+		 */
+		function WakesDock({ sessionId }) {
+			const task = useTaskOf(sessionId), chat = useProjectOfChat(sessionId);
+			const [busy, setBusy] = useState(null);
+			const project = task.project || chat.project;
+			const key = task.thread ? "w:" + task.thread.id : chat.project ? "coordinator" : null;
+			const wakes = project && key ? (project.wakes || []).filter(w => w.key === key).sort((a, b) => a.dueAt - b.dueAt) : [];
+			if (!wakes.length) return null;
+			const when = at => new Date(at).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+			const cancel = async w => { setBusy(w.id); try { await act("cancelWake", { projectId: project.id, wakeId: w.id }); } catch (_e) { /* the next snapshot says */ } finally { setBusy(null); } };
+			return h("div", { className: "mp4-dock-notes mp4-wakes" }, wakes.map(w => h("div", { key: w.id, className: "mp4-dock-note", title: w.note },
+				h(Icon, { name: "clock", size: 16 }),
+				h("span", { className: "mp4-dock-note-text" }, `${when(w.dueAt)} 回来看：${w.note}`),
+				h("button", { type: "button", className: "mp4-mem-link", disabled: busy === w.id, "aria-label": `取消提醒：${w.note}`, onClick: () => cancel(w) }, "取消"))));
+		}
 		/** E2E #12: above the composer of a task's DSH conversation while another executor has the task: where typed words go. */
 		function TaskElsewhereDock({ sessionId }) {
 			const { project, thread } = useTaskOf(sessionId);
@@ -6218,6 +6238,7 @@ button.mp-lead{cursor:pointer}button.mp-lead:hover{color:var(--dsw-alias-label-s
 			ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({ name: "conversation.input.dock", id: "mira-task-status", order: -1, locale: NS, inject: (sessionId) => ({ sessionId }) }, TaskStatusDock)), "mira-projects: task status");
 			ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({ name: "conversation.input.dock", id: "mira-task-decisions", order: 4, locale: NS, inject: (sessionId) => ({ sessionId }) }, TaskDecisionDock)), "mira-projects: task decisions");
 			ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({ name: "conversation.input.dock", id: "mira-task-elsewhere", order: 3.5, locale: NS, inject: (sessionId) => ({ sessionId }) }, TaskElsewhereDock)), "mira-projects: task elsewhere");
+			ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({ name: "conversation.input.dock", id: "mira-wakes", order: 3.6, locale: NS, inject: (sessionId) => ({ sessionId }) }, WakesDock)), "mira-projects: self-set wakes");
 			ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({ name: "conversation.input.dock", id: "mira-shot", order: 2, locale: NS, inject: (sessionId) => ({ sessionId }) }, ShotDock)), "mira-projects: screenshot dock");
 			ctx.effect(() => { const on = () => { void takeShot(); }; on(); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, "mira-projects: screenshot ask");
 			ctx.effect(() => {

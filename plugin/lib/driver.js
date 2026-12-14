@@ -28,6 +28,9 @@ const DEBOUNCE_MS = 250
 const HANDOFF_MS = 5_000
 const MAX_ROUNDS = 6
 const CHILDREN_TTL_MS = 8_000
+/** What happens inside tasks reaches the project assistant once things go quiet, and at the latest after this long. */
+const DIGEST_QUIET_MS = 10 * 60_000
+const DIGEST_MAX_MS = 30 * 60_000
 
 export { defaultFolder, folderName }
 
@@ -59,6 +62,10 @@ export class Driver {
     this.handoffMs = text.handoffMs ?? HANDOFF_MS
     /** Replacement sessions made by opening the project conversation; their first wake still carries the continuity notice. */
     this.pendingContinuity = new Set()
+    /** project id → the digest waiting to wake the project assistant: { first, timer } */
+    this.digests = new Map()
+    this.digestQuietMs = text.digestQuietMs ?? DIGEST_QUIET_MS
+    this.digestMaxMs = text.digestMaxMs ?? DIGEST_MAX_MS
   }
 
   setController(controller) {
@@ -69,6 +76,26 @@ export class Driver {
   stop() {
     this.stopped = true
     for (const slot of this.slots.values()) clearTimeout(slot.timer)
+    for (const digest of this.digests.values()) clearTimeout(digest.timer)
+  }
+
+  /**
+   * A task replied, or the owner spoke inside a task: the project assistant hears of it as one digest, after the task has
+   * been quiet for a while (and at most DIGEST_MAX_MS after the first item), not once per message. A wake for any other
+   * reason before then reads the same items.
+   */
+  digestSoon(projectId) {
+    if (this.stopped) return
+    const digest = this.digests.get(projectId) ?? { first: Date.now(), timer: null }
+    clearTimeout(digest.timer)
+    const wait = Math.max(0, Math.min(this.digestQuietMs, digest.first + this.digestMaxMs - Date.now()))
+    digest.timer = setTimeout(() => {
+      this.digests.delete(projectId)
+      const project = this.store.projects?.get(projectId)
+      if (project && !project.hub && this.store.unread(project, COORDINATOR).some(e => e.digest === true)) this.schedule(projectId, COORDINATOR, 'digest')
+    }, wait)
+    digest.timer.unref?.()
+    this.digests.set(projectId, digest)
   }
 
   /** Runtime status per session key for the UI: running, queued or idle. */
@@ -492,7 +519,9 @@ export class Driver {
         }
         slot.wokenThrough = newest
         // The tasks whose news woke this turn: a chat post in a turn woken by one task alone is about that task (actions.assistantPost).
-        const turn = { projectId, key, platform: false, replied: false, readThrough: 0, wokenBy: [...new Set(unread.map(e => e.threadId).filter(id => typeof id === 'string'))] }
+        const turn = { projectId, key, platform: false, replied: false, readThrough: 0, wokenBy: [...new Set(unread.map(e => e.threadId).filter(id => typeof id === 'string'))],
+          // The owner's own chat words that woke it: a task it opens carries them even when none was cited (open_thread).
+          ownerWords: unread.filter(e => e.type === 'message.posted' && e.author?.kind === 'human' && !e.threadId).map(e => e.messageId) }
         // A human message addressed to this member (an @, or a line in its thread) deserves a visible answer or an explicit no_reply.
         const addressed = unread.some(e => e.type === 'message.posted' && e.author?.kind === 'human' && Array.isArray(e.to) && e.to.includes(key)) || this.text.addressed?.(unread) === true
         this.turns.set(agent.id, turn)
@@ -551,6 +580,7 @@ export class Driver {
 
   /** Wake every recipient of a committed event; one already at work hears the owner at once (steerIn). */
   deliver(event, reason) {
+    if (event.digest === true && !(event.to ?? []).includes(COORDINATOR)) this.digestSoon(event.projectId)
     for (const key of event.to ?? []) {
       this.steerIn(event.projectId, key, event)
       this.schedule(event.projectId, key, reason)
