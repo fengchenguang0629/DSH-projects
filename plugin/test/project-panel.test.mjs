@@ -126,3 +126,32 @@ test("task panel: search by title or summary; every delivered file newest first;
   assert.match(source, /placeholder: "搜索任务"/)
   assert.match(source, /"产物", h\("span", \{ className: "mp-sec-chev"/)
 })
+
+// 2026-12-14 (Claude Projects' reply lead): a coordinator post about one task shows that task above its words.
+test("a coordinator post carries the task it is about: the one it names, else the one task that woke the turn, else none", t => {
+  const root = mkdtempSync(join(tmpdir(), "mira-task-lead-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const store = new ProjectStore(root, { warn() {} }); store.load()
+  store.append("p1", { type: "project.created", name: "P", instructions: "", nonce: "n1", members: [{ id: "owner", kind: "human", name: "我" }, { id: COORDINATOR, kind: "assistant", role: "coordinator", name: "项目助理" }] })
+  for (const [id, title] of [["t_aaaaaaaa01", "上传美术资源到 TOS"], ["t_aaaaaaaa02", "盘点各条线"]]) store.append("p1", { type: "thread.opened", threadId: id, title, brief: "", assignee: COORDINATOR, priority: "P2", checklist: [], by: { kind: "assistant", id: COORDINATOR } })
+  const actions = new Actions(store, { deliver() {}, status: () => "idle", childrenOf: () => [], memberModel: () => null })
+  const post = (opts) => { const id = actions.assistantPost(store.get("p1"), COORDINATOR, "传好了", opts); return store.get("p1").messages.get(id) }
+  assert.equal(post({ thread_id: "t_aaaaaaaa02" }).about, "t_aaaaaaaa02", "named")
+  assert.equal(post({ thread_id: "t_aaaaaaaa02" }).aboutTitle, "盘点各条线")
+  assert.throws(() => post({ thread_id: "t_nope" }), /thread_id/)
+  assert.equal(post({ wokenBy: ["t_aaaaaaaa01"] }).about, "t_aaaaaaaa01", "woken by one task")
+  assert.equal(post({ wokenBy: ["t_aaaaaaaa01", "t_aaaaaaaa02"] }).about, undefined, "woken by two: no guess")
+  assert.equal(post({}).about, undefined, "nothing to go on: no header")
+})
+
+test("the lead names the current title, once per run; archived or gone it is grey and not a link", () => {
+  const project = { threads: [{ id: "a", title: "新名字", state: "working" }, { id: "b", title: "旧任务", state: "working", resolved: true }] }
+  assert.equal(client.taskLead(project, { about: "a", aboutTitle: "旧名字" }, null).title, "新名字", "renamed: the current title")
+  assert.equal(client.taskLead(project, { about: "a" }, null).live, true)
+  assert.equal(client.taskLead(project, { about: "a" }, { about: "a" }), null, "the same task right before: no second header")
+  assert.notEqual(client.taskLead(project, { about: "a" }, { about: "b" }), null)
+  assert.equal(client.taskLead(project, { about: "b" }, null).live, false, "archived")
+  assert.deepEqual(plain(client.taskLead(project, { about: "gone", aboutTitle: "删掉的" }, null)), { id: "gone", title: "删掉的", live: false, status: "" })
+  assert.equal(client.taskLead(project, { text: "x" }, null), null, "old messages: no header")
+  assert.match(source, /"aria-label": `打开任务：\$\{lead\.title\}`/)
+})

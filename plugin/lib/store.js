@@ -370,6 +370,8 @@ export class ProjectStore {
           attachments: event.attachments ?? [],
           ...(event.refs ? { refs: event.refs } : {}), ...(event.replyTo ? { replyTo: event.replyTo } : {}),
           ...(event.handoff ? { handoff: event.handoff } : {}), ...(event.via ? { via: event.via } : {}),
+          // The task a coordinator post is about, with its title then (the chat shows the current title while the task exists).
+          ...(event.about ? { about: event.about, aboutTitle: event.aboutTitle ?? '' } : {}),
           // The part the owner typed themself when a page added a prefix (the 随手问 ball adds where they were looking).
           ...(event.typed ? { typed: event.typed } : {}),
           // Typed straight into the DSH session (already on screen there as the owner's own message).

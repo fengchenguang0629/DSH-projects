@@ -669,7 +669,7 @@ export class Actions {
     return { kind: 'assistant', id: binding?.assignee ?? thread?.assignee ?? 'worker' }
   }
 
-  assistantPost(project, key, body, { file_paths = [] } = {}) {
+  assistantPost(project, key, body, { file_paths = [], thread_id, wokenBy = [] } = {}) {
     const content = text(body, 'text')
     if (file_paths.length && !this.files) throw new Error('项目文件服务尚未就绪')
     const attachments = this.files?.attachments(project.id, file_paths) ?? []
@@ -690,9 +690,19 @@ export class Actions {
     if (key === COORDINATOR && /归\s*(?:Mira|记忆助理)|(?:Mira|记忆助理|她)\s*(?:已(?:经)?)?被(?:点|@)名?|得\s*@\s*(?:Mira|记忆助理)|(?:让|由|交给)\s*(?:Mira|记忆助理)\s*(?:来)?(?:答|记|回)/i.test(content) && this.lastOwnerChatMentionedMira(project)) {
       throw new Error('用户已经 @记忆助理了，她会答；「这归记忆助理、她已被点名」这句多余，还会让用户以为她没收到。这条消息里有归你管的（验收要转达、新活要派）就只说那部分，没有就 no_reply。')
     }
+    // A coordinator post about one task carries it, so the chat shows that task above the words: the task the assistant named,
+    // or, when it named none, the one task whose news woke the turn. Nothing is guessed beyond that.
+    let about = null
+    if (key === COORDINATOR) {
+      if (thread_id !== undefined && thread_id !== null && thread_id !== '') {
+        if (!project.threads.has(thread_id)) throw new Error('thread_id 必须是这个项目里的任务；讲的不是某一个任务就不填')
+        about = thread_id
+      } else if (Array.isArray(wokenBy) && wokenBy.length === 1 && project.threads.has(wokenBy[0])) about = wokenBy[0]
+    }
     const event = this.commit(project.id, {
       type: 'message.posted', messageId: this.store.newMessageId(), threadId,
       author: this.author(project, key), trust: 'relay', text: content,
+      ...(about ? { about, aboutTitle: project.threads.get(about).title } : {}),
       ...(attachments.length ? { attachments } : {}),
       mentions: this.store.mentions(project, content), to: [],
     }, 'message')

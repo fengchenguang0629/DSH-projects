@@ -71,6 +71,7 @@ function message(project, id) {
     id: m.id, seq: m.seq, at: m.at, threadId: m.threadId, trust: m.trust, text: m.text, native: m.native === true,
     author: { ...m.author, name: m.via === 'personal' ? PERSONAL_NAME : memberName(project, m.author) },
     mentions: m.mentions, card: m.card ?? null, reactions: m.reactions,
+    ...(m.about ? { about: m.about, aboutTitle: m.aboutTitle } : {}),
     ...(m.handoff ? { handoff: { id: m.handoff.id, sourceRef: m.handoff.sourceRef, sourceMessageId: m.handoff.sourceMessageId, ...(m.handoff.note ? { note: m.handoff.note } : {}) } } : {}),
     attachments: m.attachments.map(item => {
       const file = [...project.files.values()].find(file => file.id === item.fileId)?.versions.at(-1)

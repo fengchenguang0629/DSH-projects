@@ -698,10 +698,30 @@ window.__ModuleLoader__.load({
 				Object.keys(message.reactions || {}).length ? h("div", { className: "mp-reacts" }, Object.entries(message.reactions).map(([emoji, n]) => h("span", { key: emoji }, emoji, h("b", { className: "mp-mono" }, n)))) : null);
 		}
 
+		/**
+		 * Which task a post's header names, as Claude Projects marks a message that reports on a thread: the task the post is
+		 * about, except right after another post about the same task. The current title while the task is there; archived or
+		 * gone, the title it had, greyed and not a link.
+		 */
+		function taskLead(project, message, prev) {
+			if (!message || !message.about || (prev && prev.about === message.about)) return null;
+			const t = (project.threads || []).find(x => x.id === message.about);
+			if (!t) return { id: message.about, title: message.aboutTitle || "已删除的任务", live: false, status: "" };
+			const archived = !!t.resolved && t.state !== "done";
+			return { id: t.id, title: t.title, live: !archived, status: archived ? "已归档" : (STATUS_LOOK[isIdle(t) ? "idle" : taskStatus(t)] || STATUS_LOOK.queued)[0] };
+		}
+		function TaskLead({ lead, onOpenThread }) {
+			const line = h("svg", { className: "mp-lead-line", width: 24, height: 16, viewBox: "0 0 24 16", "aria-hidden": true }, h("path", { d: "M4 16V12A8 8 0 0 1 12 4H22", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" }));
+			const tip = lead.status ? `${lead.title}（${lead.status}）` : lead.title;
+			return lead.live
+				? h("button", { type: "button", className: "mp-lead", title: tip, "aria-label": `打开任务：${lead.title}`, onClick: () => onOpenThread && onOpenThread(lead.id) }, line, h("span", { className: "mp-lead-title" }, lead.title))
+				: h("div", { className: "mp-lead mp-lead-off", title: tip }, line, h("span", { className: "mp-lead-title" }, lead.title));
+		}
 		/** A message: sender in bold, model, time; no avatar. Follow-ups from the same sender show the body only. */
 		function MessageGroup({ group, project, ...rest }) {
 			const author = group.author;
 			const member = project.members.find((m) => m.id === author.id);
+			const lead = (m, i) => { const l = taskLead(project, m, group.messages[i - 1]); return l ? h(TaskLead, { lead: l, onOpenThread: rest.onOpenThread }) : null; };
 			return h(React.Fragment, null, group.messages.map((m, i) => i === 0
 				? h("div", { key: m.id, className: "mp-msg" },
 					h("div", { className: "mp-msg-main" },
@@ -709,9 +729,10 @@ window.__ModuleLoader__.load({
 							h("b", null, author.kind === "human" ? author.name : shownName(member, author.name)),
 							author.kind === "human" ? h("span", { className: "mp-model" }, "你") : member && member.role === "worker" ? null : h(ModelTag, { member }),
 							h("time", { className: "mp-mono" }, clock(m.at))),
+						lead(m, i),
 						h(MessageBody, { message: m, project, ...rest })))
 				: h("div", { key: m.id, className: "mp-msg mp-msg-compact", title: clock(m.at) },
-					h("div", { className: "mp-msg-main" }, h(MessageBody, { message: m, project, ...rest })))));
+					h("div", { className: "mp-msg-main" }, lead(m, i), h(MessageBody, { message: m, project, ...rest })))));
 		}
 
 		function Timeline({ rows, project, onOpenThread, activeThreadId, onAnswer, showThreadLabel }) {
@@ -6083,6 +6104,8 @@ div:has(> [data-slot="sidebar.right.tab.guide.entry"] [data-mira-guide-skip]){di
 .mp4-trow-out .mp4-thumb-none{align-items:flex-start;justify-content:space-between;padding:8px}.mp4-thumb-none>.mp4-ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mp4-trow-out-more>.mp4-thumb{opacity:.35}.mp4-trow-out-more>.mp4-thumb>*{visibility:hidden}.mp4-trow-out-plus{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:24px;font-weight:500;color:var(--mp4-fg)}
 .mp4-task-manage{display:flex;flex-direction:column;gap:4px;padding:8px 0}.mp4-task-manage-acts{display:flex;gap:16px}.mp4-task-rename{display:flex;gap:8px;align-items:center}.mp4-task-rename .mp4-input{flex:1;min-width:0}
+.mp-lead{all:unset;box-sizing:border-box;display:flex;align-items:flex-end;gap:4px;max-width:100%;margin:0 0 4px -4px;font-size:14px;line-height:24px;color:var(--dsw-alias-label-tertiary,var(--rx-gray-10))}.mp-lead-line{flex:none;margin-bottom:4px;color:var(--dsw-alias-border-l3,var(--rx-gray-7))}.mp-lead-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.mp-lead{cursor:pointer}button.mp-lead:hover{color:var(--dsw-alias-label-secondary,var(--rx-gray-11))}button.mp-lead:hover .mp-lead-title{text-decoration:underline;text-underline-offset:4px}button.mp-lead:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#4176e6);outline-offset:2px;border-radius:var(--dsw-radius-xs,4px)}.mp-lead-off{color:var(--dsw-alias-label-caption,var(--rx-gray-8))}
 .mp4-empty{display:flex;flex-direction:column;align-items:center;gap:4px;margin:48px auto 0;max-width:280px;text-align:center}.mp4-empty-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin-bottom:8px;border-radius:12px;background:var(--rx-gray-3);color:var(--rx-gray-11)}.mp4-empty-title{margin:0;font-size:16px;line-height:24px;font-weight:500;color:var(--mp4-fg)}.mp4-empty-body{margin:0;font-size:14px;line-height:24px;color:var(--rx-gray-11)}
 .mp-retention-dialog .mp-handoff-form>label{margin:0;padding:12px 16px;border:.5px solid var(--rx-gray-6);background:var(--rx-gray-1)}.mp-retention-dialog .mp-handoff-form>label+label{margin-top:-16px;border-top-width:0}.mp-retention-dialog .mp-handoff-form>label:first-of-type{border-radius:12px 12px 0 0}.mp-retention-dialog .mp-handoff-form>label:last-of-type{border-radius:0 0 12px 12px}.mp-retention-dialog .mp-handoff-form>label:first-of-type:last-of-type{border-radius:12px}
 .mp4-seg{flex:none;display:inline-flex;gap:4px;padding:4px;border-radius:8px;background:var(--rx-gray-3)}.mp4-seg>button{all:unset;cursor:pointer;padding:4px 12px;border-radius:8px;font-size:14px;line-height:24px;color:var(--mp4-fg3)}.mp4-seg>button.mp4-seg-on{background:var(--rx-gray-1,#fff);color:var(--mp4-fg);font-weight:500;box-shadow:0 0 0 .5px var(--rx-gray-6)}.mp4-seg>button:disabled{opacity:.45;cursor:default}.mp4-seg>button:focus-visible{outline:2px solid var(--rx-blue-9);outline-offset:1px}
@@ -6313,7 +6336,7 @@ div:has(> [data-slot="sidebar.right.tab.guide.entry"] [data-mira-guide-skip]){di
 		exports.executionRows = executionRows;
 		exports.livePosts = livePosts; exports.turnPosts = turnPosts; exports.readView = readView; exports.rememberSnapshot = rememberSnapshot; exports.heldView = heldView; exports.taskGroups = taskGroups; exports.taskProgress = taskProgress; exports.taskStatusLine = taskStatusLine; exports.taskNow = taskNow;
 		exports.skillDiff = skillDiff; exports.kanbanLine = kanbanLine; exports.STATUS_LOOK = STATUS_LOOK; exports.bannerOf = bannerOf; exports.timelineRows = timelineRows; exports.deliveredFiles = deliveredFiles; exports.sizeLabel = sizeLabel;
-		exports.mentionCandidates = mentionCandidates; exports.deliveryOrder = deliveryOrder; exports.titledOnly = titledOnly; exports.mentionClipboard = mentionClipboard; exports.mentionText = mentionText; exports.mentionNames = mentionNames; exports.mentionRule = mentionRule; exports.iconSpec = iconSpec; exports.modelName = modelName; exports.executorOf = executorOf; exports.shownName = shownName; exports.isProjectExecutor = isProjectExecutor; exports.taskStatus = taskStatus; exports.projectLook = projectLook; exports.layoutTimeline = layoutTimeline; exports.readWake = readWake; exports.wakeMessages = wakeMessages; exports.typedInSession = typedInSession; exports.workspaceScene = workspaceScene; exports.inboxItems = inboxItems; exports.miraScene = miraScene; exports.sceneShift = sceneShift; exports.isTemplate = isTemplate; exports.lookCells = lookCells; exports.lookPortrait = lookPortrait; exports.shortAgo = shortAgo; exports.recentFiles = recentFiles; exports.taskOutput = taskOutput; exports.isIdle = isIdle; exports.TacitMark = TacitMark; exports.MARK_STATE = MARK_STATE; exports.taskOutputs = taskOutputs; exports.matchTask = matchTask; exports.isNewFile = isNewFile; exports.hasPreview = hasPreview; exports.WARM_TINTS = WARM_TINTS; exports.SHOW_AVATAR = SHOW_AVATAR; exports.STATUS_LOOK_FOR_TEST = STATUS_LOOK; exports.bestTemplate = bestTemplate; exports.hotkeyFrom = hotkeyFrom; exports.hotkeyMatches = hotkeyMatches; exports.hotkeyLabel = hotkeyLabel; exports.LOOK_TEMPLATES = LOOK_TEMPLATES; exports.LINE_BODIES = LINE_BODIES; exports.LINE_ACCESSORIES = LINE_ACCESSORIES; exports.ICONS = ICONS; exports.PROJECT_TINTS = PROJECT_TINTS; exports.PROJECT_ICON_NAMES = PROJECT_ICON_NAMES; exports.PROJECT_ICON_SHAPES = PROJECT_ICON_SHAPES;
+		exports.mentionCandidates = mentionCandidates; exports.deliveryOrder = deliveryOrder; exports.titledOnly = titledOnly; exports.mentionClipboard = mentionClipboard; exports.mentionText = mentionText; exports.mentionNames = mentionNames; exports.mentionRule = mentionRule; exports.iconSpec = iconSpec; exports.modelName = modelName; exports.executorOf = executorOf; exports.shownName = shownName; exports.isProjectExecutor = isProjectExecutor; exports.taskStatus = taskStatus; exports.projectLook = projectLook; exports.layoutTimeline = layoutTimeline; exports.readWake = readWake; exports.wakeMessages = wakeMessages; exports.typedInSession = typedInSession; exports.workspaceScene = workspaceScene; exports.inboxItems = inboxItems; exports.miraScene = miraScene; exports.sceneShift = sceneShift; exports.isTemplate = isTemplate; exports.lookCells = lookCells; exports.lookPortrait = lookPortrait; exports.shortAgo = shortAgo; exports.recentFiles = recentFiles; exports.taskOutput = taskOutput; exports.isIdle = isIdle; exports.TacitMark = TacitMark; exports.MARK_STATE = MARK_STATE; exports.taskLead = taskLead; exports.taskOutputs = taskOutputs; exports.matchTask = matchTask; exports.isNewFile = isNewFile; exports.hasPreview = hasPreview; exports.WARM_TINTS = WARM_TINTS; exports.SHOW_AVATAR = SHOW_AVATAR; exports.STATUS_LOOK_FOR_TEST = STATUS_LOOK; exports.bestTemplate = bestTemplate; exports.hotkeyFrom = hotkeyFrom; exports.hotkeyMatches = hotkeyMatches; exports.hotkeyLabel = hotkeyLabel; exports.LOOK_TEMPLATES = LOOK_TEMPLATES; exports.LINE_BODIES = LINE_BODIES; exports.LINE_ACCESSORIES = LINE_ACCESSORIES; exports.ICONS = ICONS; exports.PROJECT_TINTS = PROJECT_TINTS; exports.PROJECT_ICON_NAMES = PROJECT_ICON_NAMES; exports.PROJECT_ICON_SHAPES = PROJECT_ICON_SHAPES;
 		exports.createRevisionFeed = createRevisionFeed;
 		exports.pickAsk = pickAsk; exports.inboxProjects = inboxProjects; exports.inboxNotes = inboxNotes; exports.noteAsks = noteAsks; exports.suggestionsFor = suggestionsFor; exports.panelFits = panelFits;
 		return module.exports;

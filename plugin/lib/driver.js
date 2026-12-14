@@ -491,7 +491,8 @@ export class Driver {
           if (unread.length === 0 || newest <= slot.wokenThrough) break
         }
         slot.wokenThrough = newest
-        const turn = { projectId, key, platform: false, replied: false, readThrough: 0 }
+        // The tasks whose news woke this turn: a chat post in a turn woken by one task alone is about that task (actions.assistantPost).
+        const turn = { projectId, key, platform: false, replied: false, readThrough: 0, wokenBy: [...new Set(unread.map(e => e.threadId).filter(id => typeof id === 'string'))] }
         // A human message addressed to this member (an @, or a line in its thread) deserves a visible answer or an explicit no_reply.
         const addressed = unread.some(e => e.type === 'message.posted' && e.author?.kind === 'human' && Array.isArray(e.to) && e.to.includes(key)) || this.text.addressed?.(unread) === true
         this.turns.set(agent.id, turn)

@@ -124,11 +124,12 @@ export function createTools({ defineTool, store, driver, actions, files, devices
     parameters: {
       text: { type: 'string', required: true, description: '消息正文，先说结论，简短。' },
       file_paths: { type: 'array', items: { type: 'string' }, description: '明确附加的项目共享文件路径，最多8份；先artifact_publish或project_files_write，不能直接附工作目录文件。' },
+      thread_id: { type: 'string', description: '可选，只在项目群聊里用：这条消息讲的是哪一个任务（线程 id），用户会在消息上方看到这个任务的名字，点一下就能打开。讲的不是某一个任务就不填。' },
     },
     output: STRING_OUT,
     async execute(args, exec) {
       const { project, key } = caller(exec)
-      const messageId = actions.assistantPost(project, key, args.text, { file_paths: args.file_paths })
+      const messageId = actions.assistantPost(project, key, args.text, { file_paths: args.file_paths, thread_id: args.thread_id, wokenBy: driver.turnOf(exec.agent.id)?.wokenBy })
       platform(exec); replied(exec)
       return `已发送。消息编号 ${messageId} 只供你在工具里引用，不要写进给用户的话。`
     },
